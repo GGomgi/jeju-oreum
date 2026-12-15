@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<style>
+  body { width: 320px; margin: 0; padding: 16px; font-family: "Malgun Gothic", "Apple SD Gothic Neo", sans-serif; color: #2f3437; }
+  h1 { font-size: 16px; margin: 0 0 4px; color: #0a5a63; }
+  p { font-size: 12.5px; line-height: 1.5; margin: 0 0 12px; color: #5c6266; }
+  input[type=file] { width: 100%; margin-bottom: 10px; font-size: 12.5px; }
+  button { width: 100%; padding: 11px; font-size: 14px; font-weight: 700; border: 0; border-radius: 10px; background: #f58a1f; color: #fff; cursor: pointer; }
+  button:disabled { background: #e6dfd0; color: #a8a191; cursor: not-allowed; }
+  #info { font-size: 12.5px; margin: 0 0 10px; color: #0a5a63; min-height: 18px; }
+  #status { font-size: 12.5px; margin: 10px 0 0; line-height: 1.5; white-space: pre-wrap; }
+  .err { color: #c0392b; }
+  .ok { color: #0a7a3a; }
+</style>
+</head>
+<body>
+  <h1>🍊 설문지.md 자동 입력</h1>
+  <p>구글폼 편집 화면을 연 상태에서 설문지.md 파일을 고르면, 질문이 그 폼에 자동으로 추가됩니다.</p>
+  <input type="file" id="file" accept=".md,.markdown,.txt,text/markdown,text/plain">
+  <div id="info"></div>
+  <button id="run" disabled>폼에 입력하기</button>
+  <div id="status"></div>
+  <script src="lib.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>
