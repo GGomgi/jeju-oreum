@@ -66,7 +66,7 @@ async function fillForm(data) {
   async function typeInput(inp, text) {
     inp.focus(); inp.select(); document.execCommand('insertText', false, text); await sleep(300);
   }
-  var typeName = { radio: '객관식 질문', check: '체크박스', text: '장문형' };
+  var typeName = { radio: '객관식 질문', check: '체크박스', text: '장문형', short: '단답형' };
   var done = 0, problems = [];
 
   // 폼 제목 · 설명
@@ -113,7 +113,7 @@ async function fillForm(data) {
       // 보기는 지금 열린 질문 카드 안에서만 찾는다 (다른 질문의 보기 칸도 화면에 있다)
       var card = box;
       while (card && !card.querySelector('input[aria-label="옵션 값"]')) card = card.parentElement;
-      if (q.type !== 'text') {
+      if (q.type === 'radio' || q.type === 'check') {
         if (!card) throw new Error('보기 입력칸을 찾지 못했습니다');
         await typeExisting(card.querySelector('input[aria-label="옵션 값"]'), q.options[0]);
         for (var k = 1; k < q.options.length; k++) {

@@ -6,21 +6,36 @@ var statusEl = document.getElementById('status');
 
 function say(msg, cls) { statusEl.textContent = msg; statusEl.className = cls || ''; }
 
-fileInput.addEventListener('change', function () {
+document.getElementById('ver').textContent = 'v' + chrome.runtime.getManifest().version;
+
+document.getElementById('template').addEventListener('click', function () {
+  var blob = new Blob([buildTemplateXlsx()], { type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' });
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = '설문지_양식.xlsx';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+  say('설문지_양식.xlsx 를 내려받았어요. 예시를 내 설문으로 바꿔 저장한 뒤 올려 주세요.', 'ok');
+});
+
+fileInput.addEventListener('change', async function () {
   parsed = null; runBtn.disabled = true; say('');
   var f = fileInput.files[0];
   if (!f) { info.textContent = ''; return; }
-  f.text().then(function (text) {
-    parsed = parseSurveyMd(text);
-    if (!parsed.questions.length) {
-      info.textContent = '';
-      say('질문을 찾지 못했습니다. **Q1. 질문** 형식의 마크다운인지 확인해 주세요.', 'err');
-      parsed = null; return;
-    }
-    var n = parsed.questions.length;
-    info.textContent = '「' + (parsed.title || '제목 없음') + '」 질문 ' + n + '개를 읽었어요.';
-    runBtn.disabled = false;
-  });
+  try {
+    if (/\.xlsx$/i.test(f.name)) parsed = await parseSurveyXlsx(await f.arrayBuffer());
+    else parsed = parseSurveyMd(await f.text());
+  } catch (e) {
+    info.textContent = ''; parsed = null;
+    say('파일을 읽지 못했습니다: ' + e.message, 'err'); return;
+  }
+  if (!parsed.questions.length) {
+    info.textContent = '';
+    say('질문을 찾지 못했습니다. 내려받은 엑셀 양식의 5행부터 질문을 적어 주세요.', 'err');
+    parsed = null; return;
+  }
+  var n = parsed.questions.length;
+  info.textContent = '「' + (parsed.title || '제목 없음') + '」 질문 ' + n + '개를 읽었어요.';
+  runBtn.disabled = false;
 });
 
 runBtn.addEventListener('click', async function () {
