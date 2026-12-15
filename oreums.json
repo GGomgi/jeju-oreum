@@ -1,0 +1,80 @@
+[
+  {
+    "id": 1,
+    "name": "성산일출봉",
+    "location": "제주 서귀포시 성산읍 성산리",
+    "elevation_m": 180,
+    "relative_height_m": null,
+    "walking_time": "정상까지 편도 약 30분",
+    "walking_minutes": 30,
+    "walking_type": "편도",
+    "best_seasons": ["겨울(해돋이)", "봄(유채꽃)"],
+    "story": "바다에서 솟은 분화구가 성곽 같아 '성산', 해돋이가 고와 '일출봉'이라 불렀느니라.",
+    "notice": null
+  },
+  {
+    "id": 2,
+    "name": "새별오름",
+    "location": "제주 제주시 애월읍 봉성리",
+    "elevation_m": 519,
+    "relative_height_m": 119,
+    "walking_time": "정상까지 왕복 약 1시간",
+    "walking_minutes": 60,
+    "walking_type": "왕복",
+    "best_seasons": ["가을(억새)", "정월대보름 무렵(들불축제)"],
+    "story": "저녁 하늘의 외로운 샛별 같다 해서 '새별'이라 하는데, 옛날 최영 장군이 목호의 난을 잠재운 곳이라 전해 오느니라.",
+    "notice": null
+  },
+  {
+    "id": 3,
+    "name": "다랑쉬오름",
+    "location": "제주 제주시 구좌읍 세화리",
+    "elevation_m": 382,
+    "relative_height_m": 227,
+    "walking_time": "정상까지 왕복 약 50분",
+    "walking_minutes": 50,
+    "walking_type": "왕복",
+    "best_seasons": ["가을(억새)", "봄(탐방로 야생화)"],
+    "story": "꼭대기 분화구가 달처럼 둥글어 '달랑쉬'라 불렀고, 기슭의 다랑쉬굴에는 4·3의 아픔이 서려 있느니라.",
+    "notice": null
+  },
+  {
+    "id": 4,
+    "name": "용눈이오름",
+    "location": "제주 제주시 구좌읍 종달리",
+    "elevation_m": 248,
+    "relative_height_m": 88,
+    "walking_time": "정상까지 왕복 약 40분",
+    "walking_minutes": 40,
+    "walking_type": "왕복",
+    "best_seasons": ["가을(억새)", "일출·일몰 무렵"],
+    "story": "용이 누웠다 하늘로 오른 자리 같다 해서 '용눈이'라 하는데, 부드러운 곡선이 사진가들 마음을 사로잡느니라.",
+    "notice": "오름이 상하지 않게 길 따라서만 걷고, 쓰레기는 도로 가져가거라. 바람 세고 그늘이 없으니 모자와 겉옷도 챙기거라."
+  },
+  {
+    "id": 5,
+    "name": "따라비오름",
+    "location": "제주 서귀포시 표선면 가시리",
+    "elevation_m": 342,
+    "relative_height_m": 107,
+    "walking_time": "정상까지 왕복 약 1시간",
+    "walking_minutes": 60,
+    "walking_type": "왕복",
+    "best_seasons": ["가을(억새)", "늦봄(초록 능선)"],
+    "story": "분화구 셋과 봉우리 여섯이 물결처럼 이어져 '오름의 여왕'이라 하는데, 이웃한 모지오름·장자오름과 한 가족처럼 지낸다고 하느니라.",
+    "notice": null
+  },
+  {
+    "id": 6,
+    "name": "아부오름",
+    "location": "제주 제주시 구좌읍 송당리",
+    "elevation_m": 301,
+    "relative_height_m": 51,
+    "walking_time": "정상 둘레까지 왕복 약 20분",
+    "walking_minutes": 20,
+    "walking_type": "왕복",
+    "best_seasons": ["가을(억새)", "봄(새순이 돋는 초록 분화구)"],
+    "story": "이웃 오름 가족 가운데 어른격이라 '아부(아버지)오름'이라 전해 오는데, 둥글고 넓은 분화구를 삼나무가 둘러서 있느니라.",
+    "notice": null
+  }
+]
