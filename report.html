@@ -1,0 +1,334 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>제주 여행자 설문조사 결과 리포트</title>
+<style>
+  .viz-root {
+    color-scheme: light;
+    --page: #f7f4ee;
+    --surface-1: #ffffff;
+    --text-primary: #191919;
+    --text-secondary: #666666;
+    --grid: #e6e2da;
+    --accent: #0a5a63;
+    --series-1: #257de0;
+    --series-2: #f47230;
+    --series-3: #00b894;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:where(:not([data-theme="light"])) .viz-root {
+      color-scheme: dark;
+      --page: #111111;
+      --surface-1: #191919;
+      --text-primary: #efefef;
+      --text-secondary: #9c9c9c;
+      --grid: #2e2e2e;
+      --accent: #5cc8cf;
+      --series-1: #338ced;
+      --series-2: #e76624;
+      --series-3: #00a888;
+    }
+  }
+  :root[data-theme="dark"] .viz-root {
+    color-scheme: dark;
+    --page: #111111;
+    --surface-1: #191919;
+    --text-primary: #efefef;
+    --text-secondary: #9c9c9c;
+    --grid: #2e2e2e;
+    --accent: #5cc8cf;
+    --series-1: #338ced;
+    --series-2: #e76624;
+    --series-3: #00a888;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; }
+  .viz-root {
+    min-height: 100vh; background: var(--page); color: var(--text-primary);
+    font-family: "Pretendard", "Malgun Gothic", "Apple SD Gothic Neo", sans-serif; line-height: 1.6;
+  }
+  .wrap { max-width: 880px; margin: 0 auto; padding: 40px 20px 64px; }
+  header h1 { font-size: 28px; margin: 0 0 6px; letter-spacing: -0.5px; }
+  header p { margin: 0; color: var(--text-secondary); font-size: 14px; }
+  .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin: 28px 0 8px; }
+  .kpi { background: var(--surface-1); border-radius: 14px; padding: 16px 18px; }
+  .kpi b { display: block; font-size: 30px; line-height: 1.2; color: var(--accent); }
+  .kpi span { font-size: 13px; color: var(--text-secondary); }
+  .note { font-size: 12.5px; color: var(--text-secondary); margin: 10px 0 0; }
+  section.q { background: var(--surface-1); border-radius: 16px; padding: 22px 24px 18px; margin-top: 18px; }
+  .q h2 { font-size: 17px; margin: 0 0 2px; }
+  .q h2 small { color: var(--accent); font-weight: 700; margin-right: 6px; }
+  .q .meta { font-size: 12.5px; color: var(--text-secondary); margin: 0 0 12px; }
+  .chart { width: 100%; }
+  .chart svg { display: block; width: 100%; height: auto; overflow: visible; }
+  .chart text { fill: var(--text-primary); font-size: 16px; }
+  .chart text.sub { fill: var(--text-secondary); font-size: 14px; }
+  .chart .mark { cursor: default; }
+  .chart .hit { fill: transparent; }
+  .chart .row:hover .mark, .chart .seg:hover .mark { opacity: 0.8; }
+  .analysis { margin: 12px 0 0; padding: 12px 14px; border-left: 3px solid var(--accent); background: var(--page); border-radius: 0 10px 10px 0; font-size: 14px; }
+  .analysis p { margin: 0; }
+  .analysis p + p { margin-top: 4px; }
+  details { margin-top: 10px; font-size: 13px; color: var(--text-secondary); }
+  details summary { cursor: pointer; }
+  table { border-collapse: collapse; margin-top: 6px; width: 100%; }
+  th, td { text-align: left; padding: 4px 8px; border-bottom: 1px solid var(--grid); color: var(--text-primary); }
+  td.n { text-align: right; font-variant-numeric: tabular-nums; }
+  .legend { display: flex; flex-wrap: wrap; gap: 6px 16px; font-size: 13px; margin-top: 6px; }
+  .legend i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 6px; vertical-align: -1px; }
+  .donut-wrap { display: flex; align-items: center; gap: 24px; flex-wrap: wrap; }
+  .donut-wrap .chart { width: 200px; flex: none; }
+  .themes { list-style: none; margin: 0; padding: 0; }
+  .themes li { border-top: 1px solid var(--grid); padding: 12px 0; }
+  .themes li:first-child { border-top: 0; }
+  .theme-head { display: flex; align-items: center; gap: 10px; }
+  .theme-head b { font-size: 15px; flex: 1; }
+  .theme-head .cnt { font-size: 13px; color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+  .theme-bar { height: 8px; border-radius: 0 4px 4px 0; background: var(--series-1); margin: 6px 0 8px; }
+  .quotes { margin: 0; padding-left: 18px; font-size: 13.5px; color: var(--text-secondary); }
+  .quotes li { border: 0; padding: 1px 0; }
+  .quotes em { font-style: normal; color: var(--text-primary); font-weight: 700; margin-left: 4px; }
+  #tip { position: fixed; pointer-events: none; background: var(--text-primary); color: var(--surface-1); font-size: 12.5px; padding: 6px 10px; border-radius: 8px; opacity: 0; transition: opacity .1s; z-index: 10; white-space: nowrap; }
+  footer { margin-top: 28px; font-size: 12.5px; color: var(--text-secondary); }
+</style>
+</head>
+<body>
+<div class="viz-root">
+<div class="wrap">
+  <header>
+    <h1>🍊 제주 여행자 설문조사 결과</h1>
+    <p>자료: docs/설문결과.xlsx · 응답 50명 · 문항 11개</p>
+  </header>
+
+  <div class="kpis">
+    <div class="kpi"><b>50명</b><span>전체 응답자</span></div>
+    <div class="kpi"><b>4.1점</b><span>앱 사용 의향 평균 (5점 만점)</span></div>
+    <div class="kpi"><b>84%</b><span>사용 의향 4~5점</span></div>
+    <div class="kpi"><b>80%</b><span>날씨 때문에 일정을 바꿔 본 사람</span></div>
+  </div>
+  <p class="note">※ 복수 선택 문항의 비율은 응답자 50명 기준이라 합계가 100%를 넘습니다.</p>
+
+  <div id="questions"></div>
+
+  <section class="q" id="q11">
+    <h2><small>Q11</small>여행 중 "이런 게 있었으면 좋겠다" 싶었던 순간</h2>
+    <p class="meta">주관식 · 35명 답변 (15명 빈칸) · 비슷한 내용끼리 묶어 많이 나온 순서</p>
+    <ul class="themes" id="themes"></ul>
+    <div class="analysis">
+      <p>가장 많은 요구는 <b>외국어 지원</b>(8명)으로, 버스 안내·메뉴·지도·결제 정보를 영어·중국어로 보고 싶다는 내용입니다.</p>
+      <p>이어서 <b>비·바람 오는 날의 대안 장소 추천</b>(6명)과 <b>여행 비용 정산</b>(5명)이 많아, Q9에서 높게 나온 날씨 맞춤 코스·예산 관리 기능과 같은 방향입니다.</p>
+    </div>
+  </section>
+
+  <footer>
+    응답 시각이 모두 2026-12-16 오전 5시 25~26분, 약 1분 반 사이에 몰려 있습니다. 실제 응답이 아니라 시험용으로 자동 입력한 응답일 수 있으니, 실제 조사 결과로 쓰기 전에 확인해 주세요.
+  </footer>
+</div>
+<div id="tip"></div>
+</div>
+
+<script>
+var N = 50;
+var QUESTIONS = [
+  { no: 'Q1', title: '이번 제주 여행은 누구와 함께 왔나요?', kind: 'bar', meta: '하나 선택',
+    data: [['연인·부부', 15], ['혼자', 11], ['친구', 8], ['가족 (아이 동반)', 8], ['가족 (성인만)', 5], ['단체·직장', 3]],
+    analysis: ['<b>연인·부부</b>(30%)가 가장 많고, <b>혼자 온 여행자</b>(22%)가 뒤를 이었습니다.',
+      '아이 동반 가족과 성인 가족을 합치면 26%로, 커플·1인·가족 세 그룹이 응답자의 대부분입니다.'] },
+  { no: 'Q2', title: '연령대를 알려 주세요.', kind: 'bar', ordered: true, meta: '하나 선택',
+    data: [['10대', 1], ['20대', 25], ['30대', 8], ['40대', 7], ['50대', 6], ['60대 이상', 3]],
+    analysis: ['응답자의 절반(50%)이 <b>20대</b>입니다.',
+      '30~40대는 30%, 50대 이상은 18%로, 결과는 20대 의견에 많이 기울어 있다는 점을 감안해야 합니다.'] },
+  { no: 'Q3', title: '제주 방문은 몇 번째인가요?', kind: 'donut', meta: '하나 선택',
+    data: [['처음', 18], ['2~3번째', 17], ['4번 이상', 15]],
+    analysis: ['첫 방문(36%), 2~3번째(34%), 4번 이상(30%)이 고르게 나뉘었습니다.',
+      '재방문자가 64%라서, 유명 관광지보다 <b>새로운 장소를 찾게 도와주는 기능</b>의 수요가 클 것으로 보입니다.'] },
+  { no: 'Q4', title: '이번 여행 일정은 어떻게 되나요?', kind: 'bar', ordered: true, meta: '하나 선택',
+    data: [['1박 2일', 4], ['2박 3일', 17], ['3박 4일', 21], ['4박 이상', 8]],
+    analysis: ['<b>3박 4일</b>(42%)과 2박 3일(34%)을 합쳐 76%가 2~3박 일정입니다.',
+      '하루 단위로 짜는 일정 추천이 대부분의 여행자에게 맞습니다.'] },
+  { no: 'Q5', title: '여행 중 주로 무엇으로 이동하나요?', kind: 'bar', meta: '하나 선택',
+    data: [['렌터카', 31], ['버스 등 대중교통', 11], ['택시', 7], ['자전거·도보', 1]],
+    analysis: ['<b>렌터카</b>가 62%로 압도적입니다.',
+      '하지만 대중교통·택시·도보로 다니는 사람도 38%(19명)라서, 차 없는 여행자를 위한 길찾기도 빠뜨리면 안 됩니다.'] },
+  { no: 'Q6', title: '여행 중 가장 불편했던 점은 무엇인가요?', kind: 'bar', meta: '최대 3개 선택 · 응답자 50명 기준 비율',
+    data: [['식당 정보·대기 시간', 23], ['날씨 변화 대응', 20], ['이동·교통', 19], ['일정 짜기', 18], ['숙소 찾기', 15], ['여행 비용', 14], ['언어 (외국인 여행자)', 8], ['관광지 정보가 정확하지 않음', 6]],
+    analysis: ['<b>식당 정보·대기 시간</b>(46%)이 가장 큰 불편이고, <b>날씨 변화 대응</b>(40%), 이동·교통(38%), 일정 짜기(36%)가 비슷하게 뒤따릅니다.',
+      '상위 네 가지가 모두 35%를 넘어, 한 가지보다는 여러 불편이 고르게 겹쳐 있습니다.'] },
+  { no: 'Q7', title: '여행 정보는 주로 어디서 찾나요?', kind: 'bar', meta: '모두 선택 · 응답자 50명 기준 비율',
+    data: [['포털 검색 (네이버 등)', 29], ['인스타그램', 26], ['AI 챗봇', 20], ['유튜브', 20], ['여행 앱', 15], ['지인 추천', 12]],
+    analysis: ['<b>포털 검색</b>(58%)과 <b>인스타그램</b>(52%)이 주된 정보 창구입니다.',
+      'AI 챗봇이 유튜브와 같은 40%까지 올라온 반면, 여행 앱은 30%에 그쳐 전용 앱이 아직 자리 잡지 못했음을 보여 줍니다.'] },
+  { no: 'Q8', title: '날씨 때문에 여행 일정을 바꾼 적이 있나요?', kind: 'donut', meta: '하나 선택',
+    data: [['가끔 있다', 26], ['자주 있다', 14], ['없다', 10]],
+    analysis: ['<b>80%</b>가 날씨 때문에 일정을 바꿔 본 적이 있고, 그중 14명(28%)은 "자주" 바꿨습니다.',
+      'Q6의 날씨 불편(40%), Q9의 날씨 맞춤 코스(52%)와 함께, 날씨 대응이 이 앱의 핵심 과제임을 보여 줍니다.'] },
+  { no: 'Q9', title: '제주 여행 앱에 꼭 있었으면 하는 기능은?', kind: 'bar', meta: '최대 3개 선택 · 응답자 50명 기준 비율',
+    data: [['날씨에 맞춘 코스 추천', 26], ['현지인 추천 장소', 24], ['여행 예산 관리', 16], ['맛집·관광지 실시간 대기·혼잡도', 15], ['대중교통 길찾기', 12], ['제주 이야기·문화 해설', 10], ['다국어 안내', 8], ['오름·자연 명소 안내', 8]],
+    analysis: ['<b>날씨에 맞춘 코스 추천</b>(52%)과 <b>현지인 추천 장소</b>(48%)가 다른 기능보다 크게 앞섭니다.',
+      '예산 관리(32%)와 실시간 대기·혼잡도(30%)가 그다음이라, 첫 버전은 이 네 기능에 집중하는 것이 좋겠습니다.'] },
+  { no: 'Q10', title: '이런 기능을 가진 제주 여행 앱이 있다면 사용할 의향이 있나요?', kind: 'bar', ordered: true, vertical: true, meta: '5점 척도 (1점: 전혀 없다 ~ 5점: 매우 있다)',
+    data: [['1점', 0], ['2점', 2], ['3점', 6], ['4점', 25], ['5점', 17]],
+    analysis: ['평균 <b>4.1점</b>이고, 4~5점이 84%(42명)로 사용 의향이 높습니다.',
+      '1점은 없고 2점 이하는 2명(4%)뿐입니다. 가장 많은 답은 4점이라, "써 보겠다"를 넘어 "꼭 쓰겠다"로 만드는 차별점이 필요합니다.'] }
+];
+
+var THEMES = [
+  { name: '외국어 지원 (영어·중국어 안내, 메뉴 번역, 결제)', quotes: [
+    ['버스 안내 방송이 한국어라서 어려웠어요. 영어 안내가 있으면 좋겠어요.', 3],
+    ['It would be nice to have a map that works well without a Korean phone number.', 2],
+    ['我希望有中文的景点介绍和交通指南。 (중국어 관광지·교통 안내)', 1],
+    ['Many restaurant menus had no English. A menu translation feature would be great.', 1],
+    ['I wanted to know which places accept foreign credit cards.', 1]] },
+  { name: '비·바람 오는 날 대안 장소 추천', quotes: [
+    ['비 와서 계획이 다 틀어졌는데, 근처에서 갈 만한 실내 데이트 코스를 바로 추천해 주면 좋겠어요.', 3],
+    ['바람이 심한 날 해변 대신 갈 만한 곳을 바로 알려 주면 좋겠어요.', 2],
+    ['아이가 있어서 비 오는 날 갈 수 있는 실내 체험 시설 정보가 정말 필요했어요.', 1]] },
+  { name: '여행 비용 정리·정산', quotes: [
+    ['둘이서 쓴 돈을 한눈에 정리해 주는 기능이 있으면 좋겠어요.', 3],
+    ['친구들끼리 비용 나누는 정산 기능이 있으면 좋겠어요.', 2]] },
+  { name: '아이 동반 맞춤 일정·식당', quotes: [
+    ['아이 낮잠 시간 고려해서 이동 거리가 짧은 일정으로 짜 주는 기능이 있으면 좋겠어요.', 3],
+    ['유아 의자·놀이방 있는 식당만 골라서 보여 주면 좋겠어요.', 1]] },
+  { name: '계절·야간 즐길 거리 정보', quotes: [
+    ['밤에 놀 만한 곳 정보가 너무 없었어요.', 2],
+    ['계절별로 꽃 피는 곳을 알려 주면 좋겠어요.', 2]] },
+  { name: '대중교통 시간 맞춤 (막차·배차)', quotes: [
+    ['막차 시간을 놓쳐서 택시비가 많이 나왔어요. 막차 알림 기능이 있으면 좋겠어요.', 2],
+    ['버스 배차 간격이 길어서 다음 버스 시간에 맞춰 근처에서 할 일을 추천해 주면 좋겠어요.', 1]] },
+  { name: '최신 장소 정보', quotes: [
+    ['인스타에서 본 장소가 막상 가 보니 공사 중이었어요. 최신 정보가 있었으면!', 2]] },
+  { name: '여럿이 함께 계획하기', quotes: [
+    ['20명 넘는 인원이 한 번에 들어갈 수 있는 식당 찾기가 어려웠어요.', 1],
+    ['여러 명이 같이 일정을 편집할 수 있으면 좋겠어요.', 1]] },
+  { name: '제주 이야기 해설', quotes: [
+    ['돌하르방이나 해녀 같은 제주 이야기를 현장에서 설명해 주면 좋겠어요.', 1]] }
+];
+
+var NS = 'http://www.w3.org/2000/svg';
+function el(tag, attrs, parent) {
+  var e = document.createElementNS(NS, tag);
+  for (var k in attrs) e.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(e);
+  return e;
+}
+function pct(v) { return Math.round(v / N * 100) + '%'; }
+function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;'); }
+
+// 툴팁
+var tip = document.getElementById('tip');
+function bindTip(node, text) {
+  node.addEventListener('mousemove', function (ev) {
+    tip.textContent = text; tip.style.opacity = 1;
+    tip.style.left = Math.min(ev.clientX + 12, window.innerWidth - tip.offsetWidth - 8) + 'px';
+    tip.style.top = (ev.clientY - 34) + 'px';
+  });
+  node.addEventListener('mouseleave', function () { tip.style.opacity = 0; });
+}
+
+// 가로 막대 (막대 끝 4px 둥글게, 기준선에 붙임)
+function hbar(box, q) {
+  var data = q.ordered ? q.data.slice() : q.data.slice().sort(function (a, b) { return b[1] - a[1]; });
+  var W = 760, labelW = 250, valW = 110, rowH = 38, barH = 18, top = 4;
+  var plotW = W - labelW - valW, max = Math.max.apply(null, data.map(function (d) { return d[1]; }));
+  var H = top + data.length * rowH;
+  var svg = el('svg', { viewBox: '0 0 ' + W + ' ' + H, role: 'img', 'aria-label': q.title }, box);
+  el('line', { x1: labelW, x2: labelW, y1: 0, y2: H, stroke: 'var(--grid)', 'stroke-width': 1 }, svg);
+  data.forEach(function (d, i) {
+    var y = top + i * rowH, w = max ? d[1] / max * plotW : 0;
+    var g = el('g', { 'class': 'row' }, svg);
+    var t = el('text', { x: labelW - 10, y: y + rowH / 2 + 4, 'text-anchor': 'end' }, g); t.textContent = d[0];
+    if (w > 0) {
+      var r = Math.min(4, w);
+      el('path', { 'class': 'mark', fill: 'var(--series-1)',
+        d: 'M' + labelW + ',' + (y + (rowH - barH) / 2) + 'h' + (w - r) + 'a' + r + ',' + r + ' 0 0 1 ' + r + ',' + r +
+          'v' + (barH - 2 * r) + 'a' + r + ',' + r + ' 0 0 1 -' + r + ',' + r + 'h-' + (w - r) + 'z' }, g);
+    }
+    var v = el('text', { x: labelW + w + 8, y: y + rowH / 2 + 4 }, g); v.textContent = d[1] + '명';
+    var p = el('text', { x: labelW + w + 8 + (String(d[1]).length * 10 + 26), y: y + rowH / 2 + 4, 'class': 'sub' }, g); p.textContent = pct(d[1]);
+    var hit = el('rect', { 'class': 'hit', x: 0, y: y, width: W, height: rowH }, g);
+    bindTip(hit, d[0] + ': ' + d[1] + '명 (' + pct(d[1]) + ')');
+  });
+}
+
+// 세로 막대 (5점 척도)
+function vbar(box, q) {
+  var data = q.data, W = 760, H = 230, left = 10, bottom = 30, top = 26;
+  var plotH = H - bottom - top, colW = (W - left * 2) / data.length, barW = Math.min(64, colW * 0.5);
+  var max = Math.max.apply(null, data.map(function (d) { return d[1]; }));
+  var svg = el('svg', { viewBox: '0 0 ' + W + ' ' + H, role: 'img', 'aria-label': q.title }, box);
+  el('line', { x1: left, x2: W - left, y1: H - bottom, y2: H - bottom, stroke: 'var(--grid)', 'stroke-width': 1 }, svg);
+  data.forEach(function (d, i) {
+    var cx = left + colW * i + colW / 2, h = max ? d[1] / max * plotH : 0, x = cx - barW / 2, yb = H - bottom;
+    var g = el('g', { 'class': 'row' }, svg);
+    if (h > 0) {
+      var r = Math.min(4, h);
+      el('path', { 'class': 'mark', fill: 'var(--series-1)',
+        d: 'M' + x + ',' + yb + 'v-' + (h - r) + 'a' + r + ',' + r + ' 0 0 1 ' + r + ',-' + r + 'h' + (barW - 2 * r) +
+          'a' + r + ',' + r + ' 0 0 1 ' + r + ',' + r + 'v' + (h - r) + 'z' }, g);
+    }
+    var v = el('text', { x: cx, y: yb - h - 8, 'text-anchor': 'middle' }, g); v.textContent = d[1] + '명 · ' + pct(d[1]);
+    var l = el('text', { x: cx, y: yb + 20, 'text-anchor': 'middle', 'class': 'sub' }, g); l.textContent = d[0];
+    var hit = el('rect', { 'class': 'hit', x: cx - colW / 2, y: 0, width: colW, height: H }, g);
+    bindTip(hit, d[0] + ': ' + d[1] + '명 (' + pct(d[1]) + ')');
+  });
+}
+
+// 도넛 (3개 이하 항목, 조각 사이 2px 간격)
+function donut(box, q) {
+  var S = 200, cx = S / 2, cy = S / 2, R = 92, r = 58, total = 0, a0 = -Math.PI / 2;
+  q.data.forEach(function (d) { total += d[1]; });
+  var svg = el('svg', { viewBox: '0 0 ' + S + ' ' + S, role: 'img', 'aria-label': q.title }, box);
+  q.data.forEach(function (d, i) {
+    var a1 = a0 + d[1] / total * Math.PI * 2, large = a1 - a0 > Math.PI ? 1 : 0;
+    var p = function (rad, a) { return (cx + rad * Math.cos(a)).toFixed(2) + ',' + (cy + rad * Math.sin(a)).toFixed(2); };
+    var g = el('g', { 'class': 'seg' }, svg);
+    var path = el('path', { 'class': 'mark', fill: 'var(--series-' + (i + 1) + ')', stroke: 'var(--surface-1)', 'stroke-width': 2,
+      d: 'M' + p(R, a0) + 'A' + R + ',' + R + ' 0 ' + large + ' 1 ' + p(R, a1) + 'L' + p(r, a1) + 'A' + r + ',' + r + ' 0 ' + large + ' 0 ' + p(r, a0) + 'Z' }, g);
+    bindTip(path, d[0] + ': ' + d[1] + '명 (' + pct(d[1]) + ')');
+    a0 = a1;
+  });
+  var t = el('text', { x: cx, y: cy + 2, 'text-anchor': 'middle', style: 'font-size:22px;font-weight:700' }, svg); t.textContent = total + '명';
+  var s = el('text', { x: cx, y: cy + 22, 'text-anchor': 'middle', 'class': 'sub' }, svg); s.textContent = '응답';
+}
+
+var host = document.getElementById('questions');
+QUESTIONS.forEach(function (q) {
+  var sec = document.createElement('section'); sec.className = 'q';
+  sec.innerHTML = '<h2><small>' + q.no + '</small>' + esc(q.title) + '</h2><p class="meta">' + esc(q.meta) + '</p>';
+  var chart = document.createElement('div'); chart.className = 'chart';
+  if (q.kind === 'donut') {
+    var wrap = document.createElement('div'); wrap.className = 'donut-wrap';
+    wrap.appendChild(chart); sec.appendChild(wrap); donut(chart, q);
+    var lg = document.createElement('div'); lg.className = 'legend'; lg.style.flexDirection = 'column';
+    lg.innerHTML = q.data.map(function (d, i) {
+      return '<span><i style="background:var(--series-' + (i + 1) + ')"></i>' + esc(d[0]) + ' <b>' + d[1] + '명</b> <span style="color:var(--text-secondary)">' + pct(d[1]) + '</span></span>';
+    }).join('');
+    wrap.appendChild(lg);
+  } else {
+    sec.appendChild(chart);
+    if (q.vertical) vbar(chart, q); else hbar(chart, q);
+  }
+  var an = document.createElement('div'); an.className = 'analysis';
+  an.innerHTML = q.analysis.map(function (s) { return '<p>' + s + '</p>'; }).join('');
+  sec.appendChild(an);
+  var det = document.createElement('details');
+  det.innerHTML = '<summary>표로 보기</summary><table><tr><th>답</th><th class="n">명</th><th class="n">비율</th></tr>' +
+    q.data.map(function (d) { return '<tr><td>' + esc(d[0]) + '</td><td class="n">' + d[1] + '</td><td class="n">' + pct(d[1]) + '</td></tr>'; }).join('') + '</table>';
+  sec.appendChild(det);
+  host.appendChild(sec);
+});
+
+// 주관식 묶음
+var maxTheme = 0;
+THEMES.forEach(function (t) { t.total = t.quotes.reduce(function (s, q) { return s + q[1]; }, 0); maxTheme = Math.max(maxTheme, t.total); });
+THEMES.sort(function (a, b) { return b.total - a.total; });
+document.getElementById('themes').innerHTML = THEMES.map(function (t, i) {
+  return '<li><div class="theme-head"><b>' + (i + 1) + '. ' + esc(t.name) + '</b><span class="cnt">' + t.total + '명</span></div>' +
+    '<div class="theme-bar" style="width:' + (t.total / maxTheme * 100) + '%"></div>' +
+    '<ul class="quotes">' + t.quotes.map(function (q) { return '<li>' + esc(q[0]) + (q[1] > 1 ? '<em>×' + q[1] + '</em>' : '') + '</li>'; }).join('') + '</ul></li>';
+}).join('');
+</script>
+</body>
+</html>
