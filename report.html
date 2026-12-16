@@ -91,6 +91,15 @@
   .quotes li { border: 0; padding: 1px 0; }
   .quotes em { font-style: normal; color: var(--text-primary); font-weight: 700; margin-left: 4px; }
   #tip { position: fixed; pointer-events: none; background: var(--text-primary); color: var(--surface-1); font-size: 12.5px; padding: 6px 10px; border-radius: 8px; opacity: 0; transition: opacity .1s; z-index: 10; white-space: nowrap; }
+  .insights { margin-top: 28px; }
+  .insights > h2 { font-size: 20px; margin: 0 0 4px; }
+  .insights > p { margin: 0 0 12px; font-size: 13px; color: var(--text-secondary); }
+  .ins { background: var(--surface-1); border-radius: 16px; padding: 18px 22px; margin-top: 12px; display: grid; grid-template-columns: 36px 1fr; gap: 0 12px; }
+  .ins .num { width: 36px; height: 36px; border-radius: 50%; background: var(--accent); color: var(--surface-1); font-weight: 700; display: flex; align-items: center; justify-content: center; }
+  .ins h3 { font-size: 16px; margin: 6px 0 8px; }
+  .ins dl { margin: 0; font-size: 14px; display: grid; grid-template-columns: auto 1fr; gap: 4px 10px; }
+  .ins dt { font-weight: 700; color: var(--accent); white-space: nowrap; }
+  .ins dd { margin: 0; }
   footer { margin-top: 28px; font-size: 12.5px; color: var(--text-secondary); }
 </style>
 </head>
@@ -109,6 +118,51 @@
     <div class="kpi"><b>80%</b><span>날씨 때문에 일정을 바꿔 본 사람</span></div>
   </div>
   <p class="note">※ 복수 선택 문항의 비율은 응답자 50명 기준이라 합계가 100%를 넘습니다.</p>
+
+  <section class="insights" id="insights">
+    <h2>핵심 인사이트 5가지</h2>
+    <p>아래 문항별 결과를 함께 놓고 읽었을 때 드러나는 점입니다. 앱 사용 의향이 평균 4.1점으로 높아, 이 불편들을 풀어 주면 실제 사용으로 이어질 가능성이 큽니다.</p>
+
+    <div class="ins"><div class="num">1</div><div>
+      <h3>날씨는 한 번 겪는 불편이 아니라, 거의 모든 여행자가 겪는 일입니다</h3>
+      <dl>
+        <dt>근거</dt><dd>80%가 날씨 때문에 일정을 바꿨고(Q8, "자주" 28%), 불편한 점 2위(40%, Q6), 원하는 기능 1위(52%, Q9), 주관식 2위(6명)입니다.</dd>
+        <dt>앱 반영</dt><dd>비·바람 예보가 바뀌면 근처 실내 장소로 오늘 코스를 다시 짜 주는 "날씨 플랜 B"를 첫 화면 핵심 기능으로 둡니다.</dd>
+      </dl>
+    </div></div>
+
+    <div class="ins"><div class="num">2</div><div>
+      <h3>가장 큰 불편은 어디서 먹을지, 얼마나 기다릴지입니다</h3>
+      <dl>
+        <dt>근거</dt><dd>식당 정보·대기 시간이 불편한 점 1위(46%, Q6)이고, 실시간 대기·혼잡도 기능을 원하는 사람도 30%(Q9)입니다.</dd>
+        <dt>앱 반영</dt><dd>식당·관광지의 예상 대기 시간과 혼잡도를 보여 주고, 붐빌 때는 가까운 덜 붐비는 곳을 함께 추천합니다.</dd>
+      </dl>
+    </div></div>
+
+    <div class="ins"><div class="num">3</div><div>
+      <h3>재방문자가 많아 "뻔한 관광지"보다 믿을 수 있는 새 장소를 원합니다</h3>
+      <dl>
+        <dt>근거</dt><dd>재방문자가 64%(Q3)이고 현지인 추천 장소가 원하는 기능 2위(48%, Q9)입니다. 반면 정보는 포털(58%)·인스타그램(52%)에 주로 기대고 있고(Q7), 관광지 정보가 부정확했다는 사람도 12%(Q6)이며 "가 보니 공사 중" 같은 답도 나왔습니다.</dd>
+        <dt>앱 반영</dt><dd>현지인과 최근 방문자의 인증 후기로 고른 숨은 장소를 추천하고, 휴무·공사 같은 최신 운영 정보를 함께 표시합니다.</dd>
+      </dl>
+    </div></div>
+
+    <div class="ins"><div class="num">4</div><div>
+      <h3>함께 온 사람과 돈을 정리하는 일이 생각보다 번거롭습니다</h3>
+      <dl>
+        <dt>근거</dt><dd>여행 예산 관리가 원하는 기능 3위(32%, Q9), 여행 비용이 불편한 점 28%(Q6), 주관식 3위가 비용 정산(5명)입니다. 연인·부부(30%)와 친구(16%) 등 둘 이상이 온 여행자가 대부분입니다(Q1).</dd>
+        <dt>앱 반영</dt><dd>일정에 쓴 돈을 바로 적고 동행자끼리 나눠 정산하는 가계부를 일정 화면 안에 넣습니다.</dd>
+      </dl>
+    </div></div>
+
+    <div class="ins"><div class="num">5</div><div>
+      <h3>외국인 여행자는 수는 적어도 불편이 가장 구체적입니다</h3>
+      <dl>
+        <dt>근거</dt><dd>주관식에서 가장 많이 나온 요구가 외국어 지원(8명)이고, 언어를 불편으로 꼽은 사람이 16%(Q6), 다국어 안내를 원하는 사람이 16%(Q9)입니다.</dd>
+        <dt>앱 반영</dt><dd>버스 안내·식당 메뉴·지도를 영어와 중국어로 볼 수 있게 하고, 해외 카드 결제가 되는 곳을 표시합니다.</dd>
+      </dl>
+    </div></div>
+  </section>
 
   <div id="questions"></div>
 
