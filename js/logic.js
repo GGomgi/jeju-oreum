@@ -192,3 +192,27 @@ export function planBCourses(oreums, { start = '15:00', transport = '렌터카',
   }
   return out;
 }
+
+// ───────── S4 주변 지도 ─────────
+// 숙소에서 얼마나 걸리는지
+export function fromStay(o, transport = '렌터카') {
+  const km = roadKm(STAY, placeOf(o.location));
+  return { km: Math.round(km), min: travelMin(km, transport) };
+}
+
+// 담기/빼기
+export function togglePick(ids, id) {
+  return ids.includes(id) ? ids.filter(x => x !== id) : [...ids, id];
+}
+
+// 담은 오름을 숙소에서 가까운 차례로 잇기 (가장 가까운 곳부터)
+export function orderByNearest(oreums) {
+  const left = [...oreums], out = [];
+  let here = STAY;
+  while (left.length) {
+    left.sort((a, b) => roadKm(here, placeOf(a.location)) - roadKm(here, placeOf(b.location)));
+    const next = left.shift();
+    out.push(next); here = placeOf(next.location);
+  }
+  return out;
+}

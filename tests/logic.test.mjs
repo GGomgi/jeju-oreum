@@ -124,3 +124,22 @@ test('S3: 코스 태그 (제철·주의)', async () => {
 test('S2: 배너에 코스 개수를 넣는다', () => {
   assert.match(L.todayBanner(L.WEATHER.rain, 3).text, /코스 3개/);
 });
+
+// ───────── S4 주변 지도 ─────────
+test('S4: 숙소에서 걸리는 시간 — 버스가 더 오래', async () => {
+  const oreums = await loadOreums();
+  const o = oreums.find(x => x.name === '새별오름');
+  assert.ok(L.fromStay(o, '버스').min > L.fromStay(o, '렌터카').min);
+  assert.ok(L.fromStay(o).km > 0);
+});
+
+test('S4: 담기를 다시 누르면 빠진다', () => {
+  assert.deepEqual(L.togglePick([1, 2], 3), [1, 2, 3]);
+  assert.deepEqual(L.togglePick([1, 2, 3], 2), [1, 3]);
+});
+
+test('S4: 담은 오름을 가까운 차례로 잇는다', async () => {
+  const oreums = await loadOreums();
+  const pick = ['성산일출봉', '아부오름', '새별오름'].map(n => oreums.find(o => o.name === n));
+  assert.deepEqual(L.orderByNearest(pick).map(o => o.name), ['새별오름', '아부오름', '성산일출봉']);
+});

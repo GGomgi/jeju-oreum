@@ -105,6 +105,28 @@
   .course .btn { margin-top: 10px; padding: 11px; font-size: 14.5px; }
   .tip { background: var(--sea-soft); color: var(--sea); border-radius: 14px; padding: 10px 12px; font-size: 13.5px; margin-bottom: 12px; }
 
+  /* S4 주변 지도 */
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; margin: 0 0 10px; }
+  .chip { border: 1.5px solid var(--sea); background: var(--sea); color: #fff; border-radius: 999px; padding: 6px 12px; font-size: 13px; font-weight: 700; cursor: pointer; }
+  .chip.off { background: var(--white); color: var(--sea); }
+  .chip:disabled { border-style: dashed; border-color: var(--line); background: transparent; color: var(--ink-2); font-weight: 400; cursor: default; }
+  .mapbox { background: var(--sea-soft); border-radius: 18px; padding: 6px; margin-bottom: 12px; }
+  .mapbox svg { display: block; width: 100%; height: auto; }
+  .mapbox text { font-family: inherit; text-anchor: middle; dominant-baseline: middle; }
+  .mpin { cursor: pointer; }
+  .mpin circle { fill: var(--white); stroke: var(--orange); stroke-width: 2.5; }
+  .mpin.picked circle { fill: var(--orange); }
+  .mpin.sel circle { stroke-width: 4; }
+  .mpin text.lab { font-size: 10px; font-weight: 700; fill: var(--ink); paint-order: stroke; stroke: var(--white); stroke-width: 3px; }
+  .ocard h3 { margin: 0; font-size: 17px; }
+  .ocard .story { background: var(--cream); border-radius: 12px; padding: 9px 11px; font-size: 13.5px; margin: 10px 0; }
+  .ocard .warnbox { background: #F6E3E0; color: var(--warn); border-radius: 12px; padding: 9px 11px; font-size: 13px; margin-bottom: 10px; }
+  .facts { display: flex; gap: 14px; font-size: 13px; color: var(--ink-2); margin-top: 4px; flex-wrap: wrap; }
+  .facts b { color: var(--ink); }
+  .pickbar { position: sticky; bottom: 0; display: flex; gap: 10px; align-items: center; background: var(--ink); color: #fff; border-radius: 16px; padding: 10px 10px 10px 16px; margin-top: 6px; }
+  .pickbar .btn { width: auto; padding: 10px 14px; font-size: 14px; margin: 0 0 0 auto; }
+  .listrow.picked { box-shadow: inset 0 0 0 2px var(--orange); }
+
   /* 하단 탭 */
   .tabbar { flex: none; display: grid; grid-template-columns: repeat(4, 1fr); background: var(--white); border-top: 1px solid var(--line); padding: 6px 0 18px; }
   .tabbar[hidden] { display: none; }
@@ -172,7 +194,10 @@ const state = {
   weather: L.WEATHER.rain,
   oreums: null,           // oreums.json
   loadError: '',
-  movedOriginal: false,   // 원래 일정을 오후로 옮겼나
+  movedOriginal: false,
+  picks: [],              // 지도에서 담은 오름 id
+  selected: null,         // 지도에서 누른 오름 id
+  listView: false,   // 원래 일정을 오후로 옮겼나
   fixed: null,            // 오늘 일정으로 정한 코스
 };
 const ORIGINAL = { id: 2, time: '10:00' };   // 원래 일정: 새별오름 10시 (스토리의 '해안 산책' 대신 데이터에 있는 오름)
@@ -189,6 +214,8 @@ async function loadOreums() {
 }
 const oreumById = id => state.oreums?.find(o => o.id === id);
 const MONTH = new Date(TODAY).getMonth() + 1;
+const LABEL_POS = { '애월읍': [0, -16], '세화리': [0, -16], '종달리': [2, 17], '송당리': [-24, 12], '성산읍': [-16, 18], '가시리': [0, 17] };
+const ISLAND = 'M28,122 C34,72 118,40 192,44 C274,48 338,80 338,122 C338,168 272,194 186,196 C98,198 22,172 28,122 Z';
 const planStart = () => state.weather.kind === 'rain' ? state.weather.until : '10:00';
 const planB = () => state.oreums ? L.planBCourses(state.oreums, { start: planStart(), transport: state.trip.transport || '렌터카', month: MONTH }) : [];
 const routeHtml = c => `<div class="route"><span>🏠 ${c.start}</span>${c.stops.map(x => `<i>${x.move}분</i><span>⛰️ ${esc(x.name)} ${x.arrive}</span>`).join('')}</div>`;
@@ -339,6 +366,50 @@ const VIEWS = {
     },
   },
 
+  map: {
+    html: () => {
+      if (!state.oreums) return VIEWS.today.html();
+      const rain = state.weather.kind === 'rain', tr = state.trip.transport || '렌터카';
+      const sel = oreumById(state.selected);
+      const pins = state.oreums.map(o => {
+        const p = L.placeOf(o.location), [lx, ly] = LABEL_POS[p.key] || [0, -16];
+        return `<g class="mpin ${state.picks.includes(o.id) ? 'picked' : ''} ${state.selected === o.id ? 'sel' : ''}" data-pin="${o.id}" role="button" tabindex="0" aria-label="${esc(o.name)}">
+          <circle cx="${p.x}" cy="${p.y}" r="9"/><text x="${p.x}" y="${p.y + 1}" font-size="10">⛰️</text>
+          <text class="lab" x="${p.x + lx}" y="${p.y + ly}">${esc(o.name)}</text></g>`;
+      }).join('');
+      const card = sel ? (() => { const f = L.fromStay(sel, tr), picked = state.picks.includes(sel.id); return `
+        <section class="card ocard">
+          <h3>${esc(sel.name)}</h3>
+          <div class="facts"><span>🚶 <b>${esc(sel.walking_time)}</b></span><span>${tr === '버스' ? '🚌' : '🚗'} 숙소에서 <b>${f.min}분</b> (${f.km}km)</span><span>⛰️ ${sel.elevation_m}m</span></div>
+          <div class="story">📖 ${esc(sel.story)}</div>
+          ${sel.notice ? `<div class="warnbox">⚠️ ${esc(sel.notice)}</div>` : ''}
+          ${rain ? `<p class="small" style="margin:0 0 10px">☔ 비 그친 ${L.hourLabel(state.weather.until)} 이후에 가요.</p>` : ''}
+          <button class="btn ${picked ? 'line' : 'main'}" data-act="pick" data-id="${sel.id}">${picked ? '코스에서 빼기' : '코스에 담기'}</button>
+        </section>`; })() : `<p class="small" style="text-align:center">핀을 누르면 오름 이야기를 볼 수 있어요.</p>`;
+      const list = state.oreums.map(o => { const f = L.fromStay(o, tr); return `
+        <button class="row listrow ${state.picks.includes(o.id) ? 'picked' : ''}" data-pin="${o.id}"><span style="font-size:22px">⛰️</span>
+          <span><b>${esc(o.name)}</b><span class="small">${esc(o.walking_time)} · 숙소에서 ${f.min}분</span></span><span class="go">›</span></button>`; }).join('');
+      return `
+        <div class="top"><h1>지금 여기, 갈 만한 곳</h1></div>
+        ${say(rain ? `비 오는 동안은 길이 미끄러워요. ${L.hourLabel(state.weather.until)}부터 갈 오름을 골라 보세요.` : '숙소 근처부터 갈 만한 오름이에요.')}
+        <div class="chips">
+          <button class="chip">⛰️ 오름</button>
+          <button class="chip" disabled title="다음에 추가">☔ 실내 (준비 중)</button>
+          <button class="chip" disabled title="다음에 추가">🍜 식당 대기 (준비 중)</button>
+        </div>
+        ${state.listView ? list : `
+        <div class="mapbox"><svg viewBox="18 34 330 172" role="img" aria-label="제주 개략 지도와 오름 핀">
+          <path d="${ISLAND}" fill="var(--white)" stroke="var(--line)" stroke-width="1.5"/>
+          <path d="M170,118 L182,98 L194,118 Z" fill="var(--line)"/><text x="182" y="128" font-size="9" fill="var(--ink-2)">한라산</text>
+          <circle cx="${L.STAY.x}" cy="${L.STAY.y}" r="7" fill="#2f7de1" stroke="#fff" stroke-width="2"/><text x="${L.STAY.x}" y="${L.STAY.y - 14}" font-size="10" fill="#2f7de1" font-weight="700">숙소</text>
+          ${pins}
+        </svg></div>
+        ${card}`}
+        <button class="btn ghost" data-act="toggle-list">${state.listView ? '지도로 보기' : '지도가 늦게 뜨면? 목록으로 보기'}</button>
+        ${state.picks.length ? `<div class="pickbar"><span>${state.picks.length}곳을 담았어요.</span><button class="btn plan" data-act="make-course">이대로 코스 만들기</button></div>` : ''}`;
+    },
+  },
+
   soon: {
     html: () => `
       <div class="top"><h1>준비 중이에요</h1></div>
@@ -349,6 +420,8 @@ const VIEWS = {
 
 // ───────── 누르기 처리 ─────────
 document.addEventListener('click', e => {
+  const pin = e.target.closest('[data-pin]');
+  if (pin) { state.selected = Number(pin.dataset.pin); if (state.listView) state.listView = false; render(); return; }
   const b = e.target.closest('button');
   if (!b || b.disabled) return;
   const d = b.dataset;
@@ -357,8 +430,13 @@ document.addEventListener('click', e => {
   else if (d.companion) { state.trip.companion = d.companion; render(); }
   else if (d.tab) go(d.tab);
   else if (d.demo === 'rain' || d.demo === 'clear') { state.weather = L.WEATHER[d.demo]; render(); }
-  else if (d.demo === 'reset') { state.trip.transport = ''; state.trip.companion = ''; state.trip.notify = null; go('hello', { errors: [], movedOriginal: false, fixed: null, weather: L.WEATHER.rain }); }
+  else if (d.demo === 'reset') { state.trip.transport = ''; state.trip.companion = ''; state.trip.notify = null; go('hello', { errors: [], movedOriginal: false, fixed: null, weather: L.WEATHER.rain, picks: [], selected: null, listView: false }); }
   else if (d.act) ACTS[d.act]?.(d);
+});
+
+document.addEventListener('keydown', e => {
+  const pin = e.target.closest?.('g[data-pin]');
+  if (pin && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); pin.dispatchEvent(new MouseEvent('click', { bubbles: true })); }
 });
 
 const ACTS = {
@@ -376,6 +454,12 @@ const ACTS = {
   'move-original': () => { state.movedOriginal = true; render(); toast('원래 일정을 오후 3시 30분으로 옮겼어요.'); },
   'open-fixed': () => go('detail', { course: state.fixed }),
   'open-course': d => go('detail', { course: planB()[Number(d.i)] }),
+  'pick': d => { const id = Number(d.id); const had = state.picks.includes(id); state.picks = L.togglePick(state.picks, id); render(); toast(had ? '코스에서 뺐어요.' : '코스에 담았어요.'); },
+  'toggle-list': () => { state.listView = !state.listView; render(); },
+  'make-course': () => {
+    const stops = L.orderByNearest(state.picks.map(oreumById));
+    go('detail', { course: L.buildCourse(stops, { start: planStart(), transport: state.trip.transport || '렌터카' }) });
+  },
 };
 
 // ───────── 시연용 조작판 ─────────
