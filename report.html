@@ -125,6 +125,9 @@
   .head-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
   .pdf-btn { border: 0; border-radius: 10px; padding: 10px 18px; font: inherit; font-size: 14px; font-weight: 700; background: var(--accent); color: var(--surface-1); cursor: pointer; }
   .pdf-btn:hover { opacity: 0.88; }
+  .btns { display: flex; gap: 8px; flex-wrap: wrap; }
+  a.pdf-btn { text-decoration: none; display: inline-block; }
+  .sub-btn { background: var(--surface-1); color: var(--accent); box-shadow: inset 0 0 0 1.5px var(--accent); }
 
   /* 인쇄 · PDF 저장: A4, 버튼 숨김, 그래프·카드가 페이지 중간에서 잘리지 않게 */
   @page { size: A4; margin: 12mm; }
@@ -153,7 +156,11 @@
   <header>
     <div class="head-row">
       <h1>🍊 제주 여행자 설문조사 결과</h1>
-      <button type="button" class="pdf-btn no-print" onclick="window.print()">PDF로 저장</button>
+      <div class="btns no-print">
+        <a class="pdf-btn sub-btn" href="report.docx" download="제주여행자_설문리포트.docx">Word로 받기</a>
+        <a class="pdf-btn sub-btn" href="report.xlsx" download="제주여행자_설문집계.xlsx">Excel로 받기</a>
+        <button type="button" class="pdf-btn" onclick="window.print()">PDF로 저장</button>
+      </div>
     </div>
     <p>자료: docs/설문결과.xlsx · 응답 50명 · 문항 11개</p>
   </header>
