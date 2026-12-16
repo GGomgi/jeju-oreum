@@ -135,13 +135,56 @@
   .pc li { margin: 3px 0; }
   .rec { margin-top: 14px; background: var(--accent-soft); border-radius: 12px; padding: 12px 16px; font-size: 14px; }
   @media (max-width: 760px) { .pc { grid-template-columns: 1fr; } }
+  /* 최종안: A안 탭 + B안 지도 */
+  .final { background: var(--surface); border: 2px solid var(--accent); border-radius: 18px; padding: 20px 18px 18px; margin-bottom: 36px; }
+  .final .badge { background: var(--accent); color: #fff; }
+  .ftabs { display: grid; grid-template-columns: 1fr 1.75fr 1fr 1fr; gap: 14px; }
+  .final .bar { margin: 0 calc(100% * .5 / 4.75) 0 calc(100% * .5 / 4.75); }
+  .final .tabhead.mapt { background: linear-gradient(90deg, var(--sea), var(--accent)); }
+  .go { display: inline-block; margin-top: 3px; font-size: 11.5px; font-weight: 700; color: var(--accent); }
+  .mapcard { margin: 10px 0 0 18px; position: relative; border: 2px solid var(--sea); border-radius: 14px; background: var(--sea-soft); padding: 8px; }
+  .mapcard::before { content: ""; position: absolute; left: -20px; top: 26px; width: 18px; border-top: 2px solid var(--line); }
+  .chips { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 6px; }
+  .chip { font: inherit; font-size: 12px; border-radius: 999px; padding: 3px 10px; border: 1.5px solid var(--sea); background: var(--sea); color: #fff; cursor: pointer; }
+  .chip.off { background: var(--surface); color: var(--sea); }
+  .chip.maybe { border-style: dashed; border-color: var(--ink-2); background: transparent; color: var(--ink-2); cursor: default; }
+  .fmap { width: 100%; height: auto; display: block; border-radius: 10px; }
+  .fmap text { font-family: inherit; text-anchor: middle; dominant-baseline: middle; }
+  .fmap .sea { fill: var(--sea-soft); }
+  .fmap .land { fill: var(--surface); stroke: var(--line); stroke-width: 1.5; }
+  .fmap .lay { transition: opacity .4s; }
+  .fmap .lay.hide { opacity: 0; pointer-events: none; }
+  .fmap .lbl { fill: var(--surface); stroke: var(--sea); stroke-width: 1.2; }
+  .fmap .lbl.busy { stroke: var(--accent); }
+  .fmap .lt { font-size: 10.5px; fill: var(--ink); font-weight: 700; }
+  .fmap .me { fill: #2f7de1; stroke: #fff; stroke-width: 2; }
+  .fmap .mering { fill: none; stroke: #2f7de1; stroke-width: 2; transform-box: fill-box; transform-origin: center; animation: ping 2.4s ease-out infinite; }
+  .fmap .rain line { stroke: #5b8fd6; stroke-width: 1.5; stroke-linecap: round; animation: fall 1s linear infinite; }
+  .fmap .indoor .pin { transform-box: fill-box; transform-origin: 50% 100%; }
+  .fmap.raining .indoor .pin { animation: pop .5s ease-out both; }
+  .fmap .rain, .fmap .indoor { opacity: 0; transition: opacity .5s; }
+  .fmap.raining .rain, .fmap.raining .indoor { opacity: 1; }
+  .fmap.raining .indoor.hide { opacity: 0; }
+  .wx { font-size: 11.5px; font-weight: 700; }
+  .mapcap { font-size: 11.5px; color: var(--ink-2); margin: 6px 2px 0; }
+  .final .kids { margin-top: 2px; }
+  .final .day { background: var(--bg); }
+  .final .why { margin-top: 16px; }
+  .mix { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 14px; font-size: 13px; }
+  .mix div { background: var(--bg); border-radius: 10px; padding: 10px 12px; }
+  .mix h3 { margin: 0 0 4px; font-size: 14px; }
+  .mix ul { margin: 0; padding-left: 16px; }
+  .sect { font-size: 18px; margin: 0 0 12px; }
+  @keyframes fall { from { transform: translateY(-14px); opacity: 0; } 30% { opacity: 1; } to { transform: translateY(14px); opacity: 0; } }
+  @keyframes pop { 0% { transform: scale(0); } 70% { transform: scale(1.2); } 100% { transform: scale(1); } }
+  @media (max-width: 1100px) { .ftabs { grid-template-columns: 1fr 1fr; } .final .bar { display: none; } .ftabs .tab.mapcol { grid-column: 1 / -1; order: -1; } .mix { grid-template-columns: 1fr; } }
   @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } .radial .pulse-dot { display: none; } }
 </style>
 </head>
 <body>
 <main>
   <h1>🍊 오늘, 제주 — 메뉴 구조도</h1>
-  <p class="sub">기능목록의 '꼭 필요' 4개로 짠 메뉴 두 가지입니다. 둘 다 핵심 페르소나 <b>지민</b>(2030 동행 드라이버, 42%)이 앱을 여는 순간을 기준으로 했습니다.</p>
+  <p class="sub">기능목록의 '꼭 필요' 4개로 짠 메뉴입니다. 맨 위가 두 안을 합친 <b>최종안</b>이고, 아래에 비교한 A안·B안을 남겼습니다. 모두 핵심 페르소나 <b>지민</b>(2030 동행 드라이버, 42%)이 앱을 여는 순간을 기준으로 했습니다.</p>
 
   <div class="legend">
     <span><i class="sw root"></i>앱</span>
@@ -150,6 +193,109 @@
     <span><i class="sw dash"></i>있으면 좋음 (나중에 붙일 자리)</span>
   </div>
 
+  <section class="final" id="planFinal">
+  <div class="ptitle"><span class="badge">최종안</span><b>A안 탭 + B안 지도</b><span class="shape">그림: 나무 + 움직이는 지도</span></div>
+  <div class="tree">
+    <div class="root"><div class="node">오늘, 제주<small>앱을 열면 '오늘' 탭부터</small></div></div>
+    <div class="stem"></div>
+    <div class="bar"></div>
+    <div class="ftabs">
+
+      <div class="tab">
+        <div class="stem"></div>
+        <div class="when">아침, 숙소에서<br>비 예보 알림이 올 때</div>
+        <div class="tabhead"><b>☀️ 오늘</b><span>홈 · 날씨와 코스</span></div>
+        <div class="kids">
+          <div class="kid plain"><div class="node"><b>오늘 날씨·바람</b><span class="d">시간대별 비·바람 예보</span></div></div>
+          <div class="kid"><div class="node"><span class="tag">꼭 필요</span><b>날씨 플랜 B 알림</b><span class="d">예보가 바뀌면 알림, 누르면</span><span class="go">→ 📍 주변 지도에 실내 핀</span></div></div>
+          <div class="kid plain"><div class="node"><b>오늘 코스</b><span class="d">날씨에 맞춘 하루 추천 코스</span></div></div>
+          <div class="kid maybe"><div class="node"><span class="tag">있으면 좋음</span><b>가족 맞춤 코스</b><span class="d">아이 낮잠·짧은 이동 거리 (서준)</span></div></div>
+        </div>
+      </div>
+
+      <div class="tab mapcol">
+        <div class="stem"></div>
+        <div class="when">어디 갈지 고를 때 · 비 올 때<br>점심 직전, 이동 중에</div>
+        <div class="tabhead mapt"><b>📍 주변</b><span>B안의 지도 화면 · 핀을 겹쳐 보기</span></div>
+        <div class="mapcard">
+          <div class="chips">
+            <button type="button" class="chip" data-lay="local">🍊 현지인 추천</button>
+            <button type="button" class="chip" data-lay="wait">🍜 식당 대기</button>
+            <button type="button" class="chip" data-lay="plan">☔ 플랜 B</button>
+            <span class="chip maybe" title="있으면 좋음">🚌 버스 (있으면 좋음)</span>
+          </div>
+          <svg class="fmap" id="fmap" viewBox="0 0 360 230" role="img" aria-label="주변 탭 지도: 현지인 추천 핀, 식당 대기 시간 핀, 비 올 때 뜨는 실내 대안 핀">
+  <rect class="sea" x="0" y="0" width="360" height="230"/>
+  <path class="land" d="M28,122 C34,72 118,40 192,44 C274,48 338,80 338,122 C338,168 272,194 186,196 C98,198 22,172 28,122 Z"/>
+  <path d="M170,118 L182,98 L194,118 Z" fill="var(--line)"/><text x="182" y="129" font-size="9" fill="var(--ink-2)">한라산</text>
+  <g class="lay" data-lay="local"><g class="pin "><circle cx="92" cy="98" r="11" fill="var(--surface)" stroke="var(--accent)" stroke-width="2"/><text x="92" y="99" font-size="12">🍊</text></g><g class="pin "><circle cx="258" cy="84" r="11" fill="var(--surface)" stroke="var(--accent)" stroke-width="2"/><text x="258" y="85" font-size="12">🍊</text></g><g class="pin "><circle cx="292" cy="152" r="11" fill="var(--surface)" stroke="var(--accent)" stroke-width="2"/><text x="292" y="153" font-size="12">🍊</text></g></g>
+  <g class="lay" data-lay="wait"><g class="pin"><rect class="lbl" x="96.0" y="148" width="64" height="20" rx="10"/><text class="lt" x="128" y="159">🍜 10분</text></g><g class="pin"><rect class="lbl busy" x="215.0" y="114" width="94" height="20" rx="10"/><text class="lt" x="262" y="125" fill="var(--accent)">🍜 50분 혼잡</text></g><g class="pin"><rect class="lbl" x="133.0" y="66" width="54" height="20" rx="10"/><text class="lt" x="160" y="77">🍜 5분</text></g></g>
+  <g class="indoor lay" data-lay="plan"><g class="pin"><rect class="lbl" x="42.0" y="46" width="96" height="20" rx="10"/><text class="lt" x="90" y="57">☔ 실내 미술관</text></g><g class="pin"><rect class="lbl" x="204.0" y="162" width="84" height="20" rx="10"/><text class="lt" x="246" y="173">☔ 실내 카페</text></g></g>
+  <g class="rain"><line x1="40" y1="30" x2="36" y2="40" style="animation-delay:0.00s"/><line x1="90" y1="50" x2="86" y2="60" style="animation-delay:0.13s"/><line x1="140" y1="25" x2="136" y2="35" style="animation-delay:0.26s"/><line x1="190" y1="45" x2="186" y2="55" style="animation-delay:0.39s"/><line x1="240" y1="28" x2="236" y2="38" style="animation-delay:0.52s"/><line x1="290" y1="50" x2="286" y2="60" style="animation-delay:0.65s"/><line x1="330" y1="30" x2="326" y2="40" style="animation-delay:0.78s"/><line x1="65" y1="150" x2="61" y2="160" style="animation-delay:0.91s"/><line x1="115" y1="175" x2="111" y2="185" style="animation-delay:0.04s"/><line x1="265" y1="180" x2="261" y2="190" style="animation-delay:0.17s"/><line x1="315" y1="140" x2="311" y2="150" style="animation-delay:0.30s"/><line x1="200" y1="200" x2="196" y2="210" style="animation-delay:0.43s"/><line x1="160" y1="110" x2="156" y2="120" style="animation-delay:0.56s"/><line x1="60" y1="95" x2="56" y2="105" style="animation-delay:0.69s"/></g>
+  <circle class="mering" cx="150" cy="122" r="7"/><circle class="me" cx="150" cy="122" r="7"/>
+  <rect x="8" y="8" width="118" height="22" rx="11" fill="var(--surface)" stroke="var(--line)"/><text class="wx" id="wx" x="67" y="19.5" fill="var(--ink)">☀️ 맑음 · 지금 날씨</text>
+</svg>
+          <p class="mapcap">버튼으로 핀 레이어를 켜고 끌 수 있습니다. 몇 초마다 비가 오면 실내 대안 핀이 지도에 함께 뜹니다.</p>
+        </div>
+        <div class="kids">
+          <div class="kid"><div class="node"><span class="tag">꼭 필요</span><b>현지인 추천 핀</b><span class="d">덜 알려진 곳, 방문 인증 후기</span></div></div>
+          <div class="kid"><div class="node"><span class="tag">꼭 필요</span><b>식당 대기 핀</b><span class="d">핀마다 예상 대기 분, 붐비면 근처 덜 붐비는 곳</span></div></div>
+          <div class="kid plain"><div class="node"><b>플랜 B 실내 핀</b><span class="d">'오늘' 탭의 알림을 누르면 이 지도에 뜸</span></div></div>
+          <div class="kid plain"><div class="node"><b>장소 상세</b><span class="d">영업시간·길찾기·저장</span></div></div>
+          <div class="kid maybe"><div class="node"><span class="tag">있으면 좋음</span><b>버스 레이어</b><span class="d">정류장·실시간 도착 (하은)</span></div></div>
+        </div>
+      </div>
+
+      <div class="tab">
+        <div class="stem"></div>
+        <div class="when">결제한 직후<br>마지막 날 밤</div>
+        <div class="tabhead"><b>💸 함께</b><span>경비 · 정산</span></div>
+        <div class="kids">
+          <div class="kid plain"><div class="node"><b>여행 만들기·초대</b><span class="d">일정과 함께 갈 사람 등록</span></div></div>
+          <div class="kid"><div class="node"><span class="tag">꼭 필요</span><b>경비 기록</b><span class="d">누가 얼마 냈는지 바로 기록</span></div></div>
+          <div class="kid"><div class="node"><span class="tag">꼭 필요</span><b>1/N 정산</b><span class="d">마지막 날 한 번에 나누기</span></div></div>
+        </div>
+      </div>
+
+      <div class="tab">
+        <div class="stem"></div>
+        <div class="when">여행 전·후<br>언제든</div>
+        <div class="tabhead"><b>🙂 내 여행</b><span>저장 · 설정</span></div>
+        <div class="kids">
+          <div class="kid plain"><div class="node"><b>저장한 장소</b><span class="d">저장하면 주변 지도에도 핀으로</span></div></div>
+          <div class="kid plain"><div class="node"><b>알림·설정</b><span class="d">플랜 B 알림 켜기/끄기</span></div></div>
+          <div class="kid maybe"><div class="node"><span class="tag">있으면 좋음</span><b>다국어 안내</b><span class="d">앱 전체 영어·중국어 (Emily)</span></div></div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <div class="day">
+    <h2>지민의 하루</h2>
+    <div class="steps">
+      <div class="step"><b>아침 · 숙소</b><span>☀️ 오늘 → 날씨 보고 코스 고르기</span></div>
+      <div class="step"><b>오후 · 비 시작, 차 안</b><span>☀️ 플랜 B 알림 → 📍 지도에 실내 핀과 대기 분이 한 번에</span></div>
+      <div class="step"><b>점심 직전 · 이동 중</b><span>📍 주변 → 대기 짧은 식당 핀</span></div>
+      <div class="step"><b>마지막 날 밤</b><span>💸 함께 → 1/N 정산</span></div>
+    </div>
+  </div>
+
+  <div class="why">
+    <h2>왜 이렇게 구성했나</h2>
+    <p>큰 틀은 익숙한 하단 탭 4개(A안)로 두어 처음 쓰는 사람도 정산·설정 같은 기능을 쉽게 찾게 했고, 장소를 고르는 '주변' 탭만 B안처럼 <b>지도 한 화면에 현지인 추천(지민 그룹 62%)과 식당 대기(지민 그룹 불편 1위 52%) 핀을 겹쳐</b> 보이게 했습니다.</p>
+    <p>비 예보가 오면 '오늘' 탭의 플랜 B 알림(원하는 기능 1위 52%)을 누르는 순간 같은 지도에 실내 대안 핀이 함께 떠서, A안의 약점이던 "날씨 → 식당으로 탭 옮기기"가 한 번에 끝납니다.</p>
+    <p>그림은 메뉴 깊이를 보여 주는 나무에, 가장 중요한 '주변' 탭만 넓혀 실제로 움직이는 지도를 넣었습니다. 점선은 '있으면 좋음' 기능입니다.</p>
+  </div>
+
+  <div class="mix">
+    <div><h3>A안에서 가져온 것</h3><ul><li>하단 탭 4개, 앱을 열면 '오늘'</li><li>'함께' 탭의 정산 (지도에 억지로 넣지 않음)</li><li>기능이 늘면 탭 안에 추가</li></ul></div>
+    <div><h3>B안에서 가져온 것</h3><ul><li>'주변' 탭 = 지도 한 화면</li><li>추천·대기·플랜 B를 핀 레이어로 겹쳐 보기</li><li>비 예보에 스스로 반응하는 화면</li></ul></div>
+    <div><h3>남은 단점</h3><ul><li>데이터가 약한 곳에서는 '주변' 지도가 늦게 뜸 → 목록 보기를 함께 둘 것</li><li>핀이 많아지면 복잡 → 레이어 3개까지만 기본으로</li></ul></div>
+  </div>
+  </section>
+
+  <h2 class="sect">비교한 두 안</h2>
   <div class="pair">
   <section class="panel" id="planA">
   <div class="ptitle"><span class="badge">A안</span><b>순간별 탭 구성</b><span class="shape">그림: 나무</span></div>
@@ -326,6 +472,25 @@
   if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
     setInterval(() => { planNode.animate([{ stroke: 'var(--sea)' }, { stroke: 'var(--accent)' }, { stroke: 'var(--sea)' }], { duration: 900 }); }, 4000);
   }
+</script>
+<script>
+  // 최종안: 지도 레이어 켜고 끄기 + 비 연출
+  (function () {
+    const map = document.getElementById('fmap');
+    const wx = document.getElementById('wx');
+    document.querySelectorAll('#planFinal .chip[data-lay]').forEach(c => {
+      c.addEventListener('click', () => {
+        const off = c.classList.toggle('off');
+        map.querySelectorAll('.lay[data-lay="' + c.dataset.lay + '"]').forEach(g => g.classList.toggle('hide', off));
+      });
+    });
+    function setRain(on) {
+      map.classList.toggle('raining', on);
+      wx.textContent = on ? '🌧️ 비 시작 · 플랜 B 핀' : '☀️ 맑음 · 지금 날씨';
+    }
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) { setRain(true); return; }
+    let r = false; setInterval(() => { r = !r; setRain(r); }, 4000);
+  })();
 </script>
 </body>
 </html>
