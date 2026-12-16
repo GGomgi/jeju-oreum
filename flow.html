@@ -7,12 +7,12 @@
 <style>
   :root {
     --bg: #f7f5f0; --surface: #ffffff; --ink: #1f2328; --ink-2: #5b6470; --line: #c9c4ba;
-    --accent: #e8711c; --accent-soft: #fdeedf; --sea: #0f7c86; --sea-soft: #e2f2f3; --risk: #d23b3b; --risk-soft: #fdecec;
+    --accent: #e8711c; --accent-soft: #fdeedf; --sea: #0f7c86; --sea-soft: #e2f2f3; --risk: #d23b3b; --risk-soft: #fdecec; --warn: #c46a00; --warn-soft: #fff1dc; --intl: #6b46c8; --intl-soft: #efe9fb;
   }
   @media (prefers-color-scheme: dark) {
     :root {
       --bg: #17191c; --surface: #22262b; --ink: #eceff2; --ink-2: #a3acb7; --line: #4a515a;
-      --accent: #f2893a; --accent-soft: #3a2a1c; --sea: #3fb3bd; --sea-soft: #1b3336; --risk: #ff6b6b; --risk-soft: #3a1f22;
+      --accent: #f2893a; --accent-soft: #3a2a1c; --sea: #3fb3bd; --sea-soft: #1b3336; --risk: #ff6b6b; --risk-soft: #3a1f22; --warn: #f0a34a; --warn-soft: #3a2c18; --intl: #a98bf0; --intl-soft: #2a2340;
     }
   }
   * { box-sizing: border-box; }
@@ -135,6 +135,37 @@
   .pc li { margin: 3px 0; }
   .rec { margin-top: 14px; background: var(--accent-soft); border-radius: 12px; padding: 12px 16px; font-size: 14px; }
   @media (max-width: 760px) { .pc { grid-template-columns: 1fr; } }
+  /* 외국인용 추가 */
+  .kid.intl .node { border-color: var(--intl); background: var(--intl-soft); }
+  .kid.intl .tag, .onb .tag { color: var(--intl); background: transparent; border: 1px solid var(--intl); }
+  .onb { width: min(440px, 90%); margin: 0 auto; border: 2px solid var(--intl); background: var(--intl-soft); border-radius: 12px; padding: 8px 12px; text-align: center; font-size: 13.5px; }
+  .onb b { display: block; } .onb .d { font-size: 12px; color: var(--ink-2); }
+  .chip.intl { background: var(--intl); border-color: var(--intl); }
+  /* Emily 막힘 */
+  .em { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 20px 18px 18px; margin-bottom: 36px; }
+  .em .badge { background: var(--intl); color: #fff; }
+  .em-intro { font-size: 13.5px; color: var(--ink-2); margin: 0 0 14px; }
+  .track { position: relative; display: grid; grid-template-columns: repeat(8, 1fr); gap: 6px; margin: 8px 0 18px; padding-top: 40px; }
+  .track::before { content: ""; position: absolute; left: 6%; right: 6%; top: 64px; height: 3px; background: var(--line); }
+  .stop { position: relative; text-align: center; font-size: 12px; }
+  .stop .dot { position: relative; z-index: 1; width: 46px; height: 46px; margin: 0 auto 6px; border-radius: 50%; display: grid; place-items: center; font-size: 20px; background: var(--surface); border: 3px solid var(--warn); }
+  .stop.block .dot { border-color: var(--risk); background: var(--risk-soft); animation: blockpulse 1.6s ease-in-out infinite; }
+  .stop b { display: block; font-size: 12.5px; }
+  .stop .lv { display: inline-block; margin-top: 3px; font-size: 11px; font-weight: 700; border-radius: 4px; padding: 0 5px; color: var(--warn); border: 1px solid var(--warn); }
+  .stop.block .lv { color: #fff; background: var(--risk); border-color: var(--risk); }
+  .emily { position: absolute; top: 0; left: 0; width: 34px; height: 34px; border-radius: 50%; background: var(--intl); color: #fff; display: grid; place-items: center; font-size: 13px; font-weight: 700; animation: walk 12s linear infinite; }
+  @keyframes walk { 0%, 8% { left: calc(6.25% - 17px); } 12%, 28% { left: calc(18.75% - 17px); } 32% { left: calc(31.25% - 17px); } 38% { left: calc(43.75% - 17px); } 44% { left: calc(56.25% - 17px); } 50% { left: calc(68.75% - 17px); } 56% { left: calc(81.25% - 17px); } 62%, 100% { left: calc(93.75% - 17px); } }
+  @keyframes blockpulse { 50% { box-shadow: 0 0 0 7px color-mix(in srgb, var(--risk) 25%, transparent); } }
+  .em table { width: 100%; border-collapse: collapse; font-size: 13px; background: var(--bg); border-radius: 12px; overflow: hidden; }
+  .em th, .em td { padding: 8px 10px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+  .em thead th { background: var(--intl); color: #fff; }
+  .em td.lvb { color: var(--risk); font-weight: 700; white-space: nowrap; }
+  .em td.lvw { color: var(--warn); font-weight: 700; white-space: nowrap; }
+  .em .add { color: var(--intl); font-weight: 700; }
+  .em-sum { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 14px; font-size: 13px; }
+  .em-sum div { background: var(--bg); border-radius: 10px; padding: 10px 12px; }
+  .em-sum h3 { margin: 0 0 4px; font-size: 14px; }
+  @media (max-width: 900px) { .track { grid-template-columns: repeat(4, 1fr); } .track::before, .emily { display: none; } .em-sum { grid-template-columns: 1fr; } }
   /* 이용 흐름도 */
   .uf { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 20px 18px 18px; margin-bottom: 36px; }
   .uf .badge { background: var(--sea); color: #fff; }
@@ -230,12 +261,15 @@
     <span><i class="sw"></i>꼭 필요 기능</span>
     <span><i class="sw" style="border-color:var(--line);border-width:1px"></i>기본 화면</span>
     <span><i class="sw dash"></i>있으면 좋음 (나중에 붙일 자리)</span>
+    <span><i class="sw" style="border-color:var(--intl);background:var(--intl-soft)"></i>외국인용 추가 (Emily)</span>
   </div>
 
   <section class="final" id="planFinal">
   <div class="ptitle"><span class="badge">최종안</span><b>A안 탭 + B안 지도</b><span class="shape">그림: 나무 + 움직이는 지도</span></div>
   <div class="tree">
     <div class="root"><div class="node">오늘, 제주<small>앱을 열면 '오늘' 탭부터</small></div></div>
+    <div class="stem"></div>
+    <div class="onb"><span class="tag">🌐 외국인용 추가 · 첫 실행</span><b>언어 고르기 → 전화번호 없이 시작</b><span class="d">휴대폰 언어로 자동 선택 · 이메일·구글·애플로 가입 (한국 번호 인증 없음)</span></div>
     <div class="stem"></div>
     <div class="bar"></div>
     <div class="ftabs">
@@ -247,6 +281,7 @@
         <div class="kids">
           <div class="kid plain"><div class="node"><b>오늘 날씨·바람</b><span class="d">시간대별 비·바람 예보</span></div></div>
           <div class="kid"><div class="node"><span class="tag">꼭 필요</span><b>날씨 플랜 B 알림</b><span class="d">예보가 바뀌면 알림, 누르면</span><span class="go">→ 📍 주변 지도에 실내 핀</span></div></div>
+          <div class="kid intl"><div class="node"><span class="tag">🌐 외국인용 추가</span><b>이동 수단 고르기</b><span class="d">렌터카·택시·버스 중 골라, 코스 이동 시간과 택시비를 그 기준으로</span></div></div>
           <div class="kid plain"><div class="node"><b>오늘 코스</b><span class="d">날씨에 맞춘 하루 추천 코스</span></div></div>
           <div class="kid maybe"><div class="node"><span class="tag">있으면 좋음</span><b>가족 맞춤 코스</b><span class="d">아이 낮잠·짧은 이동 거리 (서준)</span></div></div>
         </div>
@@ -261,6 +296,7 @@
             <button type="button" class="chip" data-lay="local">🍊 현지인 추천</button>
             <button type="button" class="chip" data-lay="wait">🍜 식당 대기</button>
             <button type="button" class="chip" data-lay="plan">☔ 플랜 B</button>
+            <span class="chip intl" title="외국인용 추가">🌐 영어 메뉴·해외 카드</span>
             <span class="chip maybe" title="있으면 좋음">🚌 버스 (있으면 좋음)</span>
           </div>
           <svg class="fmap" id="fmap" viewBox="0 0 360 230" role="img" aria-label="주변 탭 지도: 현지인 추천 핀, 식당 대기 시간 핀, 비 올 때 뜨는 실내 대안 핀">
@@ -281,6 +317,9 @@
           <div class="kid"><div class="node"><span class="tag">꼭 필요</span><b>식당 대기 핀</b><span class="d">핀마다 예상 대기 분, 붐비면 근처 덜 붐비는 곳</span></div></div>
           <div class="kid plain"><div class="node"><b>플랜 B 실내 핀</b><span class="d">'오늘' 탭의 알림을 누르면 이 지도에 뜸</span></div></div>
           <div class="kid plain"><div class="node"><b>장소 상세</b><span class="d">영업시간·길찾기·저장</span></div></div>
+          <div class="kid intl"><div class="node"><span class="tag">🌐 외국인용 추가</span><b>영어 메뉴·해외 카드 필터</b><span class="d">지도 칩 하나로 영어 메뉴가 있고 해외 카드가 되는 곳만</span></div></div>
+          <div class="kid intl"><div class="node"><span class="tag">🌐 외국인용 추가</span><b>메뉴 사진 번역</b><span class="d">장소 상세에서 메뉴판을 찍으면 영어·중국어로</span></div></div>
+          <div class="kid intl"><div class="node"><span class="tag">🌐 외국인용 추가</span><b>🚕 기사님께 보여 주기</b><span class="d">목적지를 한국어 주소·이름으로 크게 띄우는 카드</span></div></div>
           <div class="kid maybe"><div class="node"><span class="tag">있으면 좋음</span><b>버스 레이어</b><span class="d">정류장·실시간 도착 (하은)</span></div></div>
         </div>
       </div>
@@ -293,6 +332,7 @@
           <div class="kid plain"><div class="node"><b>여행 만들기·초대</b><span class="d">일정과 함께 갈 사람 등록</span></div></div>
           <div class="kid"><div class="node"><span class="tag">꼭 필요</span><b>경비 기록</b><span class="d">누가 얼마 냈는지 바로 기록</span></div></div>
           <div class="kid"><div class="node"><span class="tag">꼭 필요</span><b>1/N 정산</b><span class="d">마지막 날 한 번에 나누기</span></div></div>
+          <div class="kid intl"><div class="node"><span class="tag">🌐 외국인용 추가</span><b>링크로 공유</b><span class="d">카카오톡 없이 링크·WhatsApp으로 일정 공유</span></div></div>
         </div>
       </div>
 
@@ -303,7 +343,7 @@
         <div class="kids">
           <div class="kid plain"><div class="node"><b>저장한 장소</b><span class="d">저장하면 주변 지도에도 핀으로</span></div></div>
           <div class="kid plain"><div class="node"><b>알림·설정</b><span class="d">플랜 B 알림 켜기/끄기</span></div></div>
-          <div class="kid maybe"><div class="node"><span class="tag">있으면 좋음</span><b>다국어 안내</b><span class="d">앱 전체 영어·중국어 (Emily)</span></div></div>
+          <div class="kid intl"><div class="node"><span class="tag">🌐 외국인용 추가</span><b>언어 설정</b><span class="d">앱 전체·알림을 영어·중국어로 (있으면 좋음에서 올림)</span></div></div>
         </div>
       </div>
 
@@ -399,6 +439,40 @@
     <div><h3 class="r">가장 위험한 곳: ①</h3>비가 와도 원래 일정이 그대로 보이면 플랜 B를 지나치고 '원래 일정 유지'로 빠져 오전을 버리게 됩니다. 비 예보 땐 오늘 탭 맨 위를 플랜 B가 차지해야 합니다.</div>
     <div><h3>메뉴 구조와의 연결</h3>오늘 탭(①) → 플랜 B 코스(②) → 필요하면 주변 탭 지도(③) → 다시 오늘 탭에 고정(⑤). 최종안의 '오늘 ↔ 주변' 연결이 이 흐름의 중심입니다.</div>
   </div>
+  </section>
+
+  <section class="em" id="emily">
+  <div class="ptitle"><span class="badge">외국인</span><b>Emily가 같은 흐름을 따라가면</b><span class="shape">첫 방문 외국인 · 그룹 16%</span></div>
+  <p class="em-intro">Emily(29세, 제주 첫 방문, 한국어는 인사 정도, 주로 택시 이동)가 위 흐름을 그대로 따라갈 때 막히는 곳입니다. 빨간 곳은 <b style="color:var(--risk)">더 나아갈 수 없는 곳</b>, 주황 곳은 <b style="color:var(--warn)">시간이 걸리거나 망설이는 곳</b>입니다. 추가한 메뉴는 위 최종안 메뉴 구조에 <b style="color:var(--intl)">보라색 '외국인용 추가'</b>로 넣었습니다.</p>
+    <div class="track" aria-label="Emily가 흐름을 따라가며 막히는 8곳">
+      <div class="emily" title="Emily">E</div>
+      <div class="stop block"><div class="dot">📲</div><b>앱 시작</b><span class="lv">진행 불가</span></div>
+      <div class="stop block"><div class="dot">🔔</div><b>알림·오늘 탭</b><span class="lv">진행 불가</span></div>
+      <div class="stop warn"><div class="dot">☔</div><b>플랜 B 코스</b><span class="lv">느려짐</span></div>
+      <div class="stop warn"><div class="dot">📍</div><b>주변 지도</b><span class="lv">느려짐</span></div>
+      <div class="stop warn"><div class="dot">🍜</div><b>코스 상세 식당</b><span class="lv">느려짐</span></div>
+      <div class="stop warn"><div class="dot">🔁</div><b>식당 바꾸기</b><span class="lv">느려짐</span></div>
+      <div class="stop warn"><div class="dot">✅</div><b>정하기·공유</b><span class="lv">느려짐</span></div>
+      <div class="stop block"><div class="dot">🚕</div><b>길찾기·택시</b><span class="lv">진행 불가</span></div>
+    </div>
+    <table>
+      <thead><tr><th>정도</th><th>흐름 단계</th><th>어디서 막히나</th><th>추가한 메뉴</th></tr></thead>
+      <tbody>
+        <tr><td class="lvb">⛔ 진행 불가</td><td>📲 앱 시작 (흐름 전)</td><td>가입에 한국 전화번호 인증이 필요해 앱을 쓸 수 없다</td><td class="add">첫 실행: 언어 고르기 → 전화번호 없이 시작</td></tr>
+        <tr><td class="lvb">⛔ 진행 불가</td><td>🔔 알림 · ☀️ 오늘 탭 (①)</td><td>'오후 3시까지 비 · 플랜 B' 알림과 날씨 카드가 한국어뿐이라 플랜 B가 왔는지 모른다</td><td class="add">내 여행 › 언어 설정 (알림까지 영어·중국어)</td></tr>
+        <tr><td class="lvw">⚠️ 느려짐</td><td>☔ 플랜 B 코스 (②)</td><td>장소 이름이 한국어이고, 이동 시간이 렌터카 기준이라 택시로 다니는 Emily에게 맞지 않는다</td><td class="add">오늘 › 이동 수단 고르기 (택시 시간·택시비)</td></tr>
+        <tr><td class="lvw">⚠️ 느려짐</td><td>📍 주변 지도 (③)</td><td>영어로 장소를 검색할 수 없고, 어떤 핀이 외국인에게 편한 곳인지 모른다</td><td class="add">주변 › 영어 메뉴·해외 카드 필터 칩</td></tr>
+        <tr><td class="lvw">⚠️ 느려짐</td><td>📋 코스 상세 · 점심 식당 (④)</td><td>메뉴가 한국어뿐이고 해외 카드가 되는지 몰라 식당에 들어가기 망설여진다</td><td class="add">주변 › 메뉴 사진 번역, 해외 카드 표시</td></tr>
+        <tr><td class="lvw">⚠️ 느려짐</td><td>🍜 식당 바꾸기</td><td>'덜 붐비는 곳' 추천이 영어 메뉴·해외 카드를 고려하지 않는다</td><td class="add">식당 추천에 영어 메뉴·해외 카드 필터 적용</td></tr>
+        <tr><td class="lvw">⚠️ 느려짐</td><td>✅ 정하기 · 공유 (⑤)</td><td>공유가 카카오톡 위주라 함께 온 친구에게 보내기 어렵다</td><td class="add">함께 › 링크로 공유 (WhatsApp 등)</td></tr>
+        <tr><td class="lvb">⛔ 진행 불가</td><td>🏁 길찾기 · 택시</td><td>주로 택시로 다니는데(그룹 63%), 기사에게 목적지를 말로 전할 수 없다</td><td class="add">주변 › 🚕 기사님께 보여 주기 카드</td></tr>
+      </tbody>
+    </table>
+    <div class="em-sum">
+      <div><h3 style="color:var(--risk)">진행 불가 3곳</h3>시작(전화번호), 알림·오늘 탭(한국어), 마지막 택시(목적지 전달). 첫 단계와 마지막 단계에서 막혀, 중간 기능이 좋아도 Emily는 일정을 끝내지 못합니다.</div>
+      <div><h3 style="color:var(--intl)">추가한 메뉴 7개</h3>첫 실행 언어·가입, 언어 설정, 이동 수단 고르기, 영어 메뉴·해외 카드 필터, 메뉴 사진 번역, 기사님께 보여 주기, 링크로 공유.</div>
+      <div><h3>근거</h3>외국인 그룹 8명: 언어 불편 100%, 다국어 안내를 원함 100%, 택시 이동 63%, 식당 불편 75% · 주관식 요구 1위 외국어 지원(8명): "한국 전화번호 없이 쓰는 지도", "해외 카드 되는 곳".</div>
+    </div>
   </section>
 
   <h2 class="sect">비교한 두 안</h2>
