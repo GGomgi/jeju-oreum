@@ -163,3 +163,10 @@ test('S5: 공유 글에 날짜·시간·장소가 들어간다', async () => {
   assert.match(t, /15:00 숙소 출발/);
   assert.match(t, /새별오름/);
 });
+
+test('S3: 원래 일정에 있는 오름은 플랜 B에 다시 넣지 않는다', async () => {
+  const oreums = await loadOreums();
+  const cs = L.planBCourses(oreums, { exclude: [2] });   // 2 = 새별오름
+  assert.equal(cs.length, 3);
+  cs.forEach(c => c.stops.forEach(s => assert.notEqual(s.id, 2)));
+});

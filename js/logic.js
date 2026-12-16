@@ -164,7 +164,9 @@ export function courseTags(course, oreums, month) {
 }
 
 // 플랜 B 코스: 오름 1~2곳, 해 지기 전에 끝나는 것만, 서로 겹치지 않게 최대 3개
-export function planBCourses(oreums, { start = '15:00', transport = '렌터카', month = 12, max = 3 } = {}) {
+// exclude: 원래 일정에 이미 있는 오름 id (같은 곳을 두 번 권하지 않게)
+export function planBCourses(oreums, { start = '15:00', transport = '렌터카', month = 12, max = 3, exclude = [] } = {}) {
+  oreums = oreums.filter(o => !exclude.includes(o.id));
   const sets = [];
   oreums.forEach((a, i) => {
     sets.push([a]);

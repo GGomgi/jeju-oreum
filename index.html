@@ -233,7 +233,7 @@ const MONTH = new Date(TODAY).getMonth() + 1;
 const LABEL_POS = { '애월읍': [0, -16], '세화리': [0, -16], '종달리': [2, 17], '송당리': [-24, 12], '성산읍': [-16, 18], '가시리': [0, 17] };
 const ISLAND = 'M28,122 C34,72 118,40 192,44 C274,48 338,80 338,122 C338,168 272,194 186,196 C98,198 22,172 28,122 Z';
 const planStart = () => state.weather.kind === 'rain' ? state.weather.until : '10:00';
-const planB = () => state.oreums ? L.planBCourses(state.oreums, { start: planStart(), transport: state.trip.transport || '렌터카', month: MONTH }) : [];
+const planB = () => state.oreums ? L.planBCourses(state.oreums, { start: planStart(), transport: state.trip.transport || '렌터카', month: MONTH, exclude: [ORIGINAL.id] }) : [];
 const routeHtml = c => `<div class="route"><span>🏠 ${c.start}</span>${c.stops.map(x => `<i>${x.move}분</i><span>⛰️ ${esc(x.name)} ${x.arrive}</span>`).join('')}</div>`;
 const tagsHtml = c => L.courseTags(c, state.oreums, MONTH).map(t => `<span class="tag ${t.k}">${esc(t.t)}</span>`).join('');
 
@@ -350,11 +350,17 @@ const VIEWS = {
           </section>` : ''}
         <section class="card wx"><span class="ic">${w.icon}</span><div><b>${esc(line.main)}</b><span class="small">${esc(line.after)}</span></div></section>
         <div class="sec">원래 일정</div>
+        ${state.fixed ? `
+        <section class="card plan dim">
+          <span class="time"><s>${state.movedOriginal ? '15:30' : ORIGINAL.time}</s></span>
+          <div style="flex:1"><b><s>${esc(orig?.name)}</s></b>
+            <div class="note">📌 정한 일정으로 대신했어요.</div></div>
+          <button class="mini" data-act="restore">원래대로</button>` : `
         <section class="card plan ${clash ? 'dim' : ''}">
           <span class="time">${state.movedOriginal ? '15:30' : ORIGINAL.time}</span>
           <div style="flex:1"><b>${clash ? '☔ ' : ''}${esc(orig?.name)}</b>
             <div class="note">${clash ? '비 때문에 오후로 미루는 게 좋아요.' : state.movedOriginal ? '비 그친 뒤로 옮겼어요.' : esc(orig?.walking_time)}</div></div>
-          ${clash ? '<button class="mini" data-act="move-original">오후로 옮기기</button>' : ''}
+          ${clash ? '<button class="mini" data-act="move-original">오후로 옮기기</button>' : ''}`}
         </section>
         ${w.kind === 'clear' ? `
           <div class="sec">오늘 갈 만한 오름</div>
@@ -511,6 +517,7 @@ const ACTS = {
   'remove-stop': d => { state.course = L.removeStop(state.course, Number(d.id), state.oreums); render(); toast('뺐어요. 시간표를 다시 짰어요.'); },
   'fix': () => { state.fixed = state.course; render(); $screen.scrollTop = 0; },
   'unfix': () => { state.fixed = null; go('planb'); },
+  'restore': () => { state.fixed = null; render(); toast('원래 일정으로 되돌렸어요.'); },
   'navigate': () => toast(`${L.josa(state.fixed.stops[0].name, '으로', '로')} 길찾기를 열어요. (시연: 지도 앱 연결은 다음에)`),
   'share': async () => {
     const text = L.shareText(state.fixed, TODAY);
