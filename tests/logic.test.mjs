@@ -70,3 +70,57 @@ test('S2: 계절에 맞는 오름을 먼저 고른다 (실제 oreums.json)', asy
   assert.equal(L.seasonalPicks(oreums, 12)[0].name, '성산일출봉');   // 겨울(해돋이)
   assert.equal(L.walkTotal(oreums[0]), 60);                           // 편도 30분 → 왕복 60분
 });
+
+// ───────── S3 플랜 B 코스 ─────────
+const loadOreums = async () => {
+  const { readFile } = await import('node:fs/promises');
+  return JSON.parse(await readFile(new URL('../oreums.json', import.meta.url), 'utf8'));
+};
+
+test('S3: 모든 오름의 위치를 지도에서 찾는다', async () => {
+  const oreums = await loadOreums();
+  oreums.forEach(o => assert.ok(L.placeOf(o.location), o.name));
+});
+
+test('S3: 버스는 렌터카보다 오래 걸린다', () => {
+  assert.equal(L.travelMin(45, '렌터카'), 60);
+  assert.equal(L.travelMin(25, '버스'), 75);
+});
+
+test('S3: 시간표는 이동 + 걷는 시간을 차례로 더한다', async () => {
+  const oreums = await loadOreums();
+  const c = L.buildCourse([oreums.find(o => o.name === '아부오름')], { start: '15:00' });
+  const s = c.stops[0];
+  assert.equal(L.toMin(s.arrive), L.toMin('15:00') + s.move);
+  assert.equal(L.toMin(c.end), L.toMin(s.arrive) + 20);
+});
+
+test('S3: 플랜 B 코스는 3개, 모두 해 지기 전에 끝나고 오름이 겹치지 않는다', async () => {
+  const oreums = await loadOreums();
+  const cs = L.planBCourses(oreums, { start: '15:00', transport: '렌터카' });
+  assert.equal(cs.length, 3);
+  cs.forEach(c => assert.ok(c.beforeSunset));
+  const ids = cs.flatMap(c => c.stops.map(s => s.id));
+  assert.equal(new Set(ids).size, ids.length);
+});
+
+test('S3: 버스로 다니면 해 지기 전에 못 끝나는 먼 코스가 빠진다', async () => {
+  const oreums = await loadOreums();
+  const car = L.planBCourses(oreums, { transport: '렌터카', max: 99 });
+  const bus = L.planBCourses(oreums, { transport: '버스', max: 99 });
+  assert.ok(bus.length <= car.length);
+  bus.forEach(c => assert.ok(c.beforeSunset));
+});
+
+test('S3: 코스 태그 (제철·주의)', async () => {
+  const oreums = await loadOreums();
+  const c = L.buildCourse([oreums.find(o => o.name === '용눈이오름')]);
+  const tags = L.courseTags(c, oreums, 12).map(t => t.t);
+  assert.ok(tags.includes('주의할 점 있음'));
+  const s = L.buildCourse([oreums.find(o => o.name === '성산일출봉')]);
+  assert.ok(L.courseTags(s, oreums, 12).map(t => t.t).includes('지금 제철'));
+});
+
+test('S2: 배너에 코스 개수를 넣는다', () => {
+  assert.match(L.todayBanner(L.WEATHER.rain, 3).text, /코스 3개/);
+});

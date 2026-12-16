@@ -77,9 +77,9 @@ export function seasonOf(month) {
 }
 
 // 비 예보일 때만 플랜 B 배너를 띄운다
-export function todayBanner(weather) {
+export function todayBanner(weather, count) {
   if (!weather || weather.kind !== 'rain') return null;
-  return { title: `${hourLabel(weather.until)}까지 비`, text: '비 그친 뒤 다녀올 오름 코스를 준비했어요.' };
+  return { title: `${hourLabel(weather.until)}까지 비`, text: count ? `비 그친 뒤 다녀올 오름 코스 ${count}개를 준비했어요.` : '비 그친 뒤 다녀올 오름 코스를 준비했어요.' };
 }
 
 export function weatherLine(weather) {
@@ -105,4 +105,90 @@ export function seasonalPicks(oreums, month) {
 // 다녀오는 데 걷는 시간 (편도면 두 배)
 export function walkTotal(o) {
   return o.walking_type === '편도' ? o.walking_minutes * 2 : o.walking_minutes;
+}
+
+// ───────── S3 플랜 B 코스 ─────────
+// 지도(360×230 개략도) 위 위치. oreums.json의 location(읍·면·리)으로 찾는다.
+export const PLACES = [
+  { key: '애월읍', x: 95, y: 105 },
+  { key: '세화리', x: 275, y: 84 },
+  { key: '종달리', x: 289, y: 96 },
+  { key: '송당리', x: 254, y: 100 },
+  { key: '성산읍', x: 330, y: 112 },
+  { key: '가시리', x: 262, y: 142 },
+];
+export const STAY = { name: '숙소 (제주시)', x: 165, y: 60 };
+export const SUNSET = '17:25';           // 12월 중순 제주 해 지는 시각 (대략)
+const KM_PER_UNIT = 0.235, ROAD = 1.3;
+
+export function placeOf(location = '') {
+  return PLACES.find(p => location.includes(p.key)) || null;
+}
+
+export function roadKm(a, b) {
+  return Math.hypot(a.x - b.x, a.y - b.y) * KM_PER_UNIT * ROAD;
+}
+
+// 이동 시간(분): 렌터카·택시 시속 45km, 버스 시속 25km + 기다림 15분
+export function travelMin(km, transport) {
+  if (transport === '버스') return Math.round(km / 25 * 60) + 15;
+  return Math.round(km / 45 * 60);
+}
+
+export const toMin = hhmm => { const [h, m] = hhmm.split(':').map(Number); return h * 60 + m; };
+export const toHHMM = min => `${String(Math.floor(min / 60)).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}`;
+
+// 오름 목록으로 하루 코스 시간표 만들기
+export function buildCourse(stops, { start = '15:00', transport = '렌터카', from = STAY } = {}) {
+  let t = toMin(start), here = from, travel = 0;
+  const items = stops.map(o => {
+    const pos = placeOf(o.location);
+    const move = travelMin(roadKm(here, pos), transport);
+    travel += move; t += move;
+    const arrive = t; t += walkTotal(o);
+    here = pos;
+    return { id: o.id, name: o.name, move, arrive: toHHMM(arrive), leave: toHHMM(t), walk: walkTotal(o), notice: o.notice };
+  });
+  return { stops: items, start, end: toHHMM(t), travel, transport, beforeSunset: t <= toMin(SUNSET) };
+}
+
+export function courseTags(course, oreums, month) {
+  const season = seasonOf(month);
+  const os = course.stops.map(s => oreums.find(o => o.id === s.id));
+  const tags = [];
+  if (course.beforeSunset) tags.push({ t: '해 지기 전 끝', k: '' });
+  if (course.stops.every(s => s.walk <= 40)) tags.push({ t: '짧은 산책', k: '' });
+  if (os.some(o => (o.best_seasons || []).some(x => x.startsWith(season)))) tags.push({ t: '지금 제철', k: 'hot' });
+  if (course.stops.some(s => s.notice)) tags.push({ t: '주의할 점 있음', k: 'warn' });
+  return tags;
+}
+
+// 플랜 B 코스: 오름 1~2곳, 해 지기 전에 끝나는 것만, 서로 겹치지 않게 최대 3개
+export function planBCourses(oreums, { start = '15:00', transport = '렌터카', month = 12, max = 3 } = {}) {
+  const sets = [];
+  oreums.forEach((a, i) => {
+    sets.push([a]);
+    oreums.slice(i + 1).forEach(b => sets.push([a, b]));
+  });
+  const season = seasonOf(month);
+  const scored = sets
+    .map(stops => {
+      // 두 곳이면 숙소에서 가까운 곳부터
+      const ordered = stops.length === 2 && roadKm(STAY, placeOf(stops[1].location)) < roadKm(STAY, placeOf(stops[0].location)) ? [stops[1], stops[0]] : stops;
+      return buildCourse(ordered, { start, transport });
+    })
+    .filter(c => c.beforeSunset)
+    .map(c => {
+      const seasonal = c.stops.some(s => (oreums.find(o => o.id === s.id).best_seasons || []).some(x => x.startsWith(season)));
+      return { c, score: c.travel - (c.stops.length === 2 ? 25 : 0) - (seasonal ? 15 : 0) };
+    })
+    .sort((x, y) => x.score - y.score);
+  const used = new Set(), out = [];
+  for (const { c } of scored) {
+    if (c.stops.some(s => used.has(s.id))) continue;
+    c.stops.forEach(s => used.add(s.id));
+    out.push(c);
+    if (out.length === max) break;
+  }
+  return out;
 }

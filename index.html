@@ -95,6 +95,16 @@
   .row .go { margin-left: auto; color: var(--ink-2); }
   .loading { text-align: center; color: var(--ink-2); padding: 60px 0; }
 
+  /* S3 플랜 B 코스 */
+  .course { background: var(--white); border-radius: 18px; padding: 14px 16px; margin-bottom: 12px; }
+  .course .head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  .course .head b { font-size: 16px; }
+  .route { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: 10px 0 8px; font-size: 13px; }
+  .route span { background: var(--cream); border-radius: 8px; padding: 4px 8px; }
+  .route i { font-style: normal; font-size: 11px; color: var(--ink-2); }
+  .course .btn { margin-top: 10px; padding: 11px; font-size: 14.5px; }
+  .tip { background: var(--sea-soft); color: var(--sea); border-radius: 14px; padding: 10px 12px; font-size: 13.5px; margin-bottom: 12px; }
+
   /* 하단 탭 */
   .tabbar { flex: none; display: grid; grid-template-columns: repeat(4, 1fr); background: var(--white); border-top: 1px solid var(--line); padding: 6px 0 18px; }
   .tabbar[hidden] { display: none; }
@@ -178,6 +188,11 @@ async function loadOreums() {
   render();
 }
 const oreumById = id => state.oreums?.find(o => o.id === id);
+const MONTH = new Date(TODAY).getMonth() + 1;
+const planStart = () => state.weather.kind === 'rain' ? state.weather.until : '10:00';
+const planB = () => state.oreums ? L.planBCourses(state.oreums, { start: planStart(), transport: state.trip.transport || '렌터카', month: MONTH }) : [];
+const routeHtml = c => `<div class="route"><span>🏠 ${c.start}</span>${c.stops.map(x => `<i>${x.move}분</i><span>⛰️ ${esc(x.name)} ${x.arrive}</span>`).join('')}</div>`;
+const tagsHtml = c => L.courseTags(c, state.oreums, MONTH).map(t => `<span class="tag ${t.k}">${esc(t.t)}</span>`).join('');
 
 const $screen = document.getElementById('screen');
 const $tabbar = document.getElementById('tabbar');
@@ -275,7 +290,7 @@ const VIEWS = {
   today: {
     html: () => {
       if (!state.oreums) return `<div class="loading">${state.loadError ? esc(state.loadError) : '오름 정보를 불러오는 중이에요…'}</div>`;
-      const w = state.weather, banner = L.todayBanner(w), line = L.weatherLine(w);
+      const w = state.weather, banner = L.todayBanner(w, planB().length), line = L.weatherLine(w);
       const orig = oreumById(ORIGINAL.id);
       const clash = L.clashesWithRain(ORIGINAL.time, w) && !state.movedOriginal;
       const month = new Date(TODAY).getMonth() + 1;
@@ -302,6 +317,25 @@ const VIEWS = {
           <div class="sec">오늘 갈 만한 오름</div>
           ${L.seasonalPicks(state.oreums, month).slice(0, 3).map(o => `
             <button class="row" data-tab="map"><span style="font-size:22px">⛰️</span><span><b>${esc(o.name)}</b><span class="small">${esc(o.walking_time)}</span></span><span class="go">›</span></button>`).join('')}` : ''}`;
+    },
+  },
+
+  planb: {
+    html: () => {
+      const cs = planB(), rain = state.weather.kind === 'rain';
+      return `
+        <div class="top"><button class="back" data-tab="today" aria-label="뒤로">‹</button><h1>${rain ? '비 오는 오늘, 이렇게 어때요?' : '오늘, 이렇게 어때요?'}</h1></div>
+        ${say(rain ? `비 그친 ${L.hourLabel(planStart()).replace('오후 ', '')}부터, 해 지기 전에 다녀올 코스예요.` : '해 지기 전에 다녀올 오름 코스예요.')}
+        ${rain ? `<div class="tip">☔ ${L.hourLabel(planStart())}에 비가 그쳐요. 비 온 뒤라 길이 미끄러워요.</div>` : ''}
+        ${cs.length ? cs.map((c, i) => `
+          <article class="course">
+            <div class="head"><b>${esc(c.stops.map(x => x.name).join(' + '))}</b><span class="small">이동 ${c.travel}분 · ${esc(c.transport)}</span></div>
+            ${routeHtml(c)}
+            <div>${tagsHtml(c)}</div>
+            <div class="small" style="margin-top:6px">${L.hourLabel(c.end)}에 끝나요 · 해 지는 시각 ${L.hourLabel(L.SUNSET)}</div>
+            <button class="btn main" data-act="open-course" data-i="${i}">이 코스 보기</button>
+          </article>`).join('') : say('오늘은 해 지기 전에 다녀올 코스가 없어요. 지도에서 가까운 곳을 골라 보세요.')}
+        <button class="btn line" data-tab="map">지도에서 직접 고르기</button>`;
     },
   },
 
@@ -341,6 +375,7 @@ const ACTS = {
   'to-planb': () => go('planb'),
   'move-original': () => { state.movedOriginal = true; render(); toast('원래 일정을 오후 3시 30분으로 옮겼어요.'); },
   'open-fixed': () => go('detail', { course: state.fixed }),
+  'open-course': d => go('detail', { course: planB()[Number(d.i)] }),
 };
 
 // ───────── 시연용 조작판 ─────────
