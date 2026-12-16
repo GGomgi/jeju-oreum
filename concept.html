@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>오늘, 제주 — 콘셉트 보드</title>
+<style>
+  :root {
+    --orange: #E8711C; --orange-soft: #FDEEDF;
+    --sea: #0F7C86; --sea-soft: #E2F2F3;
+    --cream: #F7F5F0; --ink: #1F2328; --ink-2: #5B6470; --line: #DDD8CE; --white: #FFFFFF;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--cream); color: var(--ink);
+    font-family: "Malgun Gothic", "Apple SD Gothic Neo", system-ui, sans-serif; line-height: 1.45; }
+  .board { max-width: 1440px; margin: 0 auto; padding: 22px 26px 24px; display: grid; gap: 16px;
+    grid-template-columns: 1.05fr 1fr 1.05fr; grid-template-rows: auto 1fr; min-height: 100vh; }
+  .hero { grid-column: 1 / -1; display: flex; align-items: center; gap: 22px; background: var(--white); border-radius: 20px; padding: 16px 24px; }
+  .hero h1 { margin: 0; font-size: 34px; letter-spacing: -0.5px; }
+  .hero h1 span { color: var(--orange); }
+  .hero .en { color: var(--ink-2); font-style: italic; font-size: 14px; }
+  .hero p { margin: 4px 0 0; font-size: 14px; color: var(--ink-2); max-width: 640px; }
+  .kw { margin-left: auto; display: flex; gap: 8px; }
+  .kw span { border-radius: 999px; padding: 6px 14px; font-size: 14px; font-weight: 700; }
+  .kw .k1 { background: var(--sea); color: #fff; } .kw .k2 { background: var(--orange); color: #fff; } .kw .k3 { background: var(--sea-soft); color: var(--sea); }
+  .col { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+  .panel { background: var(--white); border-radius: 18px; padding: 14px 16px; }
+  .panel h2 { margin: 0 0 10px; font-size: 13px; color: var(--ink-2); letter-spacing: .5px; }
+
+  /* 색 */
+  .swatches { display: grid; grid-template-columns: 1.3fr 1.3fr 1fr 1fr; gap: 8px; }
+  .sw { border-radius: 14px; height: 116px; padding: 10px; display: flex; flex-direction: column; justify-content: flex-end; font-size: 12px; }
+  .sw b { font-size: 14px; } .sw code { font-size: 11.5px; opacity: .85; }
+  .sw.o { background: var(--orange); color: #fff; } .sw.s { background: var(--sea); color: #fff; }
+  .sw.c { background: var(--cream); border: 1px solid var(--line); } .sw.i { background: var(--ink); color: #fff; }
+  .use { margin-top: 8px; font-size: 12px; color: var(--ink-2); }
+  .ratio { display: flex; height: 10px; border-radius: 5px; overflow: hidden; margin-top: 6px; }
+  .ratio i { display: block; }
+
+  /* 버튼 */
+  .btns { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+  .btn { font: inherit; font-size: 14px; font-weight: 700; border: none; border-radius: 12px; padding: 11px 16px; cursor: pointer; }
+  .btn.plan { background: var(--orange); color: #fff; animation: blink 3.2s ease-in-out infinite; }
+  .btn.main { background: var(--sea); color: #fff; }
+  .btn.line { background: var(--white); color: var(--sea); box-shadow: inset 0 0 0 2px var(--sea); }
+  .btn.ghost { background: transparent; color: var(--ink-2); padding: 11px 8px; }
+  .btn:hover { filter: brightness(1.06); }
+  .tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .tag { font-size: 12px; font-weight: 700; border-radius: 999px; padding: 4px 10px; background: var(--sea-soft); color: var(--sea); }
+  .tag.hot { background: var(--orange-soft); color: var(--orange); }
+  .tabbar { display: grid; grid-template-columns: repeat(4, 1fr); margin-top: 12px; border-top: 1px solid var(--line); padding-top: 8px; text-align: center; font-size: 11.5px; color: var(--ink-2); }
+  .tabbar .on { color: var(--sea); font-weight: 700; }
+  .tabbar div span { display: block; font-size: 18px; }
+  @keyframes blink { 0%, 80%, 100% { box-shadow: 0 0 0 0 rgba(232,113,28,0); } 88% { box-shadow: 0 0 0 6px rgba(232,113,28,.25); } }
+
+  /* 카드 */
+  .banner { background: var(--orange); color: #fff; border-radius: 16px; padding: 14px 16px; display: flex; gap: 12px; align-items: center; }
+  .banner b { display: block; font-size: 16px; } .banner small { opacity: .9; font-size: 12.5px; }
+  .banner .go { margin-left: auto; background: #fff; color: var(--orange); font-weight: 700; border-radius: 10px; padding: 8px 12px; font-size: 13px; white-space: nowrap; }
+  .course { border: 1px solid var(--line); border-radius: 16px; padding: 12px 14px; margin-top: 10px; }
+  .course .top { display: flex; justify-content: space-between; align-items: baseline; }
+  .course b { font-size: 15px; } .course .min { font-size: 12px; color: var(--ink-2); }
+  .route { display: flex; align-items: center; gap: 6px; margin: 10px 0 8px; font-size: 13px; flex-wrap: wrap; }
+  .route i { font-style: normal; color: var(--ink-2); font-size: 11px; }
+  .route span { background: var(--cream); border-radius: 8px; padding: 4px 8px; }
+  .place { display: flex; gap: 12px; align-items: center; border-radius: 16px; background: var(--sea-soft); padding: 10px 12px; margin-top: 10px; }
+  .pin { width: 38px; height: 38px; border-radius: 50% 50% 50% 0; transform: rotate(-45deg); background: var(--white); border: 2.5px solid var(--orange); display: grid; place-items: center; flex: none; }
+  .pin em { transform: rotate(45deg); font-style: normal; }
+  .place b { display: block; font-size: 14px; } .place small { color: var(--ink-2); font-size: 12px; }
+  .place .wait { margin-left: auto; text-align: right; font-size: 12px; color: var(--ink-2); }
+  .place .wait strong { display: block; color: var(--sea); font-size: 18px; }
+
+  .lock { margin-top: 12px; border-radius: 18px; padding: 14px 14px 16px; background: linear-gradient(160deg, #3d6f86, #1f3f52); color: #fff; }
+  .lock-time { text-align: center; font-size: 34px; font-weight: 300; line-height: 1.1; margin-bottom: 10px; }
+  .lock-time small { display: block; font-size: 12px; opacity: .85; }
+  .noti { display: flex; gap: 10px; align-items: flex-start; background: rgba(255,255,255,.92); color: var(--ink); border-radius: 14px; padding: 10px 12px; font-size: 13px; }
+  .noti b { display: flex; justify-content: space-between; font-size: 12.5px; }
+  .noti b small { font-weight: 400; color: var(--ink-2); }
+  .noti div { flex: 1; }
+
+  /* 문구 */
+  .guide { display: flex; gap: 12px; align-items: flex-start; }
+  .gyul { flex: none; width: 64px; }
+  .who b { font-size: 16px; } .who small { display: block; color: var(--ink-2); font-size: 12px; }
+  .bubbles { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+  .bub { position: relative; background: var(--cream); border-radius: 4px 14px 14px 14px; padding: 9px 12px; font-size: 13.5px; }
+  .bub small { display: block; color: var(--ink-2); font-size: 11px; margin-bottom: 2px; }
+  .bub.en { background: var(--sea-soft); }
+  .dd { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; font-size: 12.5px; }
+  .dd div { border-radius: 12px; padding: 9px 11px; }
+  .dd .do { background: var(--sea-soft); } .dd .dont { background: #F6F2F2; color: var(--ink-2); }
+  .dd b { display: block; font-size: 12px; margin-bottom: 2px; }
+  .dd .do b { color: var(--sea); } .dd .dont b { color: #B4453A; }
+  .dd .dont q { text-decoration: line-through; }
+  .foot { font-size: 11.5px; color: var(--ink-2); }
+  .foot a { color: var(--sea); }
+
+  @media (max-width: 1100px) { .board { grid-template-columns: 1fr 1fr; } .hero { flex-wrap: wrap; } .kw { margin-left: 0; } }
+  @media (max-width: 720px) { .board { grid-template-columns: 1fr; } .swatches { grid-template-columns: 1fr 1fr; } }
+  @media (prefers-reduced-motion: reduce) { .btn.plan { animation: none; } }
+</style>
+</head>
+<body>
+<div class="board">
+
+  <header class="hero">
+    <svg class="gyul" viewBox="0 0 64 64" width="56" height="56" aria-hidden="true"><use href="#gyul"/></svg>
+    <div>
+      <h1>비가 와도, <span>오늘은 제주</span></h1>
+      <div class="en">Rain or shine, today is Jeju.</div>
+      <p>날씨가 바뀌는 순간 먼저 알려 주고, 지금 갈 만한 곳으로 오늘 하루를 다시 짜 주는 든든한 현지인 친구 같은 제주 여행 앱</p>
+    </div>
+    <div class="kw" aria-label="분위기 키워드"><span class="k1">든든함</span><span class="k2">지금 여기</span><span class="k3">산뜻함</span></div>
+  </header>
+
+  <!-- 1열: 색 + 버튼 -->
+  <div class="col">
+    <section class="panel">
+      <h2>COLOR · 어울리는 색 4개</h2>
+      <div class="swatches">
+        <div class="sw s"><b>바다 청록</b><code>#0F7C86</code>기본 · 탭 · 지도</div>
+        <div class="sw o"><b>감귤 주황</b><code>#E8711C</code>지금 봐야 할 것만</div>
+        <div class="sw c"><b>미색 바탕</b><code>#F7F5F0</code>흐린 날에도 밝게</div>
+        <div class="sw i"><b>현무암 먹색</b><code>#1F2328</code>글자</div>
+      </div>
+      <div class="use">쓰는 비율 — 미색 60 · 청록 25 · 먹색 10 · 주황 5 (주황은 아껴 쓸수록 눈에 띈다)</div>
+      <div class="ratio" aria-hidden="true"><i style="width:60%;background:#ECE8DF"></i><i style="width:25%;background:var(--sea)"></i><i style="width:10%;background:var(--ink)"></i><i style="width:5%;background:var(--orange)"></i></div>
+    </section>
+
+    <section class="panel">
+      <h2>BUTTON · 버튼</h2>
+      <div class="btns">
+        <button class="btn plan" type="button">☔ 플랜 B 보기</button>
+        <button class="btn main" type="button">오늘 일정으로 정하기</button>
+      </div>
+      <div class="btns" style="margin-top:8px">
+        <button class="btn line" type="button">지도에서 직접 고르기</button>
+        <button class="btn ghost" type="button">나중에</button>
+      </div>
+      <div class="tags"><span class="tag">처음 가는 곳</span><span class="tag">대기 짧음</span><span class="tag">이동 20분</span><span class="tag hot">☔ 실내</span></div>
+      <div class="tabbar" aria-label="하단 탭 예시">
+        <div class="on"><span>☀️</span>오늘</div><div><span>📍</span>주변</div><div><span>💸</span>함께</div><div><span>🙂</span>내 여행</div>
+      </div>
+    </section>
+  </div>
+
+  <!-- 2열: 카드 -->
+  <div class="col">
+    <section class="panel" style="flex:1">
+      <h2>CARD · 카드</h2>
+      <div class="banner">
+        <span style="font-size:30px">🌧️</span>
+        <div><b>오후 3시까지 비</b><small>근처 실내 코스 3개를 준비했어요</small></div>
+        <span class="go">보기 →</span>
+      </div>
+
+      <div class="course">
+        <div class="top"><b>실내 미술관 + 카페</b><span class="min">총 이동 25분 · 렌터카</span></div>
+        <div class="route"><span>🖼️ 미술관</span><i>12분</i><span>🍜 점심</span><i>8분</i><span>☕ 카페</span></div>
+        <div class="tags" style="margin-top:0"><span class="tag">처음 가는 곳</span><span class="tag">대기 짧음</span></div>
+      </div>
+
+      <div class="place">
+        <div class="pin"><em>🍜</em></div>
+        <div><b>올레 국수</b><small>현지인 추천 · 영업 중 · 600m</small></div>
+        <div class="wait">12시 도착 시<strong>10분</strong></div>
+      </div>
+      <div class="place" style="background:var(--orange-soft)">
+        <div class="pin"><em>🍊</em></div>
+        <div><b>숨은 감귤밭 카페</b><small>현지인 추천 · 실내 좌석 · 1.2km</small></div>
+        <div class="wait">지금<strong style="color:var(--orange)">대기 없음</strong></div>
+      </div>
+
+      <div class="lock" aria-label="잠금화면 알림 예시">
+        <div class="lock-time">8:02<small>12월 17일 목요일 · 🌧️ 비</small></div>
+        <div class="noti">
+          <svg viewBox="0 0 64 64" width="34" height="34" aria-hidden="true"><use href="#gyul"/></svg>
+          <div><b>오늘, 제주 <small>지금</small></b>비 오네요! 오후 3시까지예요. 근처 실내 코스 3개 준비해 뒀어요.</div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- 3열: 안내 문구 -->
+  <div class="col">
+    <section class="panel">
+      <h2>VOICE · 안내 캐릭터와 문구</h2>
+      <div class="guide">
+        <svg class="gyul" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="안내 캐릭터 귤이"><use href="#gyul"/></svg>
+        <div class="who"><b>귤이</b><small>제주 감귤에서 온 현지인 친구 · 짧은 존댓말, 문장 하나에 정보 하나</small></div>
+      </div>
+      <div class="bubbles">
+        <div class="bub"><small>비 예보 알림</small>비 오네요! 오후 3시까지예요. 근처 실내 코스 3개 준비해 뒀어요.</div>
+        <div class="bub"><small>식당이 붐빌 때</small>여긴 지금 가면 50분 기다려요. 5분 거리에 10분짜리 맛집이 있어요.</div>
+        <div class="bub"><small>일정을 정했을 때</small>정했어요! 오늘 탭 맨 위에 둘게요.</div>
+        <div class="bub en"><small>English · Emily</small>It's raining until 3 PM. I've found 3 indoor spots nearby.</div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>DO / DON'T · 이렇게 말해요</h2>
+      <div class="dd">
+        <div class="do"><b>이렇게</b>"12시 도착 시 대기 10분"</div>
+        <div class="dont"><b>이렇게 말고</b><q>현재 혼잡도 높음</q></div>
+        <div class="do"><b>이렇게</b>"근처 실내 코스 3개 준비해 뒀어요"</div>
+        <div class="dont"><b>이렇게 말고</b><q>비가 와도 혼디 가보게마씸!</q></div>
+      </div>
+    </section>
+    <p class="foot">바탕: <a href="docs/콘셉트.md">docs/콘셉트.md</a> · <a href="flow.html">메뉴 구조도</a> · 피해야 할 것: 잦은 알림, 제주어 말장난, 어두운 회색 화면, 주황 남발</p>
+  </div>
+
+</div>
+
+<!-- 귤이 -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <g id="gyul">
+      <circle cx="32" cy="36" r="24" fill="#E8711C"/>
+      <circle cx="24" cy="28" r="6" fill="#F59A55" opacity=".7"/>
+      <path d="M32 12 C36 4 46 4 50 8 C44 12 38 14 32 12 Z" fill="#0F7C86"/>
+      <path d="M32 13 V18" stroke="#5a3a1a" stroke-width="2.5" stroke-linecap="round"/>
+      <circle cx="25" cy="38" r="2.6" fill="#1F2328"/><circle cx="39" cy="38" r="2.6" fill="#1F2328"/>
+      <path d="M27 45 Q32 49 37 45" stroke="#1F2328" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+      <circle cx="20" cy="44" r="3" fill="#F7A98B" opacity=".8"/><circle cx="44" cy="44" r="3" fill="#F7A98B" opacity=".8"/>
+    </g>
+  </defs>
+</svg>
+</body>
+</html>
