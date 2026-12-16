@@ -1,0 +1,277 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0F7C86">
+<title>오늘, 제주</title>
+<style>
+  :root {
+    --orange: #E8711C; --orange-soft: #FDEEDF;
+    --sea: #0F7C86; --sea-soft: #E2F2F3;
+    --cream: #F7F5F0; --ink: #1F2328; --ink-2: #5B6470; --line: #DDD8CE; --white: #FFFFFF; --warn: #B4453A;
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; }
+  body { background: #E9E5DC; color: var(--ink); font-family: "Malgun Gothic", "Apple SD Gothic Neo", system-ui, sans-serif; line-height: 1.45;
+    display: flex; align-items: center; justify-content: center; gap: 28px; }
+  button { font: inherit; color: inherit; }
+
+  /* 휴대폰 틀: 넓은 화면에서만 테두리, 휴대폰에서는 꽉 차게 */
+  .phone { position: relative; width: 390px; height: 844px; background: var(--cream); border-radius: 44px; overflow: hidden;
+    box-shadow: 0 0 0 10px #1F2328, 0 24px 60px rgba(0,0,0,.25); display: flex; flex-direction: column; }
+  @media (max-width: 600px), (max-height: 700px) and (max-width: 900px) {
+    body { display: block; background: var(--cream); }
+    .phone { width: 100%; height: 100dvh; border-radius: 0; box-shadow: none; }
+    .demo { display: none; }
+  }
+  .status { height: 44px; flex: none; display: flex; align-items: center; justify-content: space-between; padding: 0 28px; font-size: 14px; font-weight: 700; }
+  .screen { flex: 1; overflow-y: auto; padding: 4px 20px 24px; }
+  .screen.no-pad { padding: 0; overflow: hidden; position: relative; }
+
+  /* 공통 요소 */
+  .top { display: flex; align-items: center; gap: 8px; margin: 6px 0 14px; }
+  .top h1 { margin: 0; font-size: 22px; letter-spacing: -.3px; }
+  .back { border: none; background: var(--white); width: 36px; height: 36px; border-radius: 50%; font-size: 18px; cursor: pointer; flex: none; }
+  .sub { color: var(--ink-2); font-size: 13.5px; margin: -8px 0 14px; }
+  .btn { display: block; width: 100%; border: none; border-radius: 14px; padding: 14px; font-size: 15.5px; font-weight: 700; cursor: pointer; text-align: center; }
+  .btn + .btn { margin-top: 8px; }
+  .btn.main { background: var(--sea); color: #fff; }
+  .btn.plan { background: var(--orange); color: #fff; }
+  .btn.line { background: var(--white); color: var(--sea); box-shadow: inset 0 0 0 2px var(--sea); }
+  .btn.ghost { background: transparent; color: var(--ink-2); }
+  .btn:disabled { opacity: .45; cursor: default; }
+  .btn:active:not(:disabled) { transform: scale(.98); }
+  .card { background: var(--white); border-radius: 18px; padding: 14px 16px; margin-bottom: 12px; }
+  .tag { display: inline-block; font-size: 12px; font-weight: 700; border-radius: 999px; padding: 3px 9px; background: var(--sea-soft); color: var(--sea); margin: 2px 4px 2px 0; }
+  .tag.hot { background: var(--orange-soft); color: var(--orange); }
+  .tag.warn { background: #F6E3E0; color: var(--warn); }
+  .small { font-size: 12.5px; color: var(--ink-2); }
+  .err { color: var(--warn); font-size: 13px; margin: 6px 0 0; }
+
+  /* 귤이 말풍선 */
+  .gyul-say { display: flex; gap: 10px; align-items: flex-start; margin: 4px 0 16px; }
+  .gyul-say svg { flex: none; }
+  .gyul-say p { margin: 0; background: var(--white); border-radius: 4px 16px 16px 16px; padding: 10px 13px; font-size: 14.5px; }
+
+  /* 고르기 버튼 묶음 */
+  .q { margin: 18px 0 8px; font-weight: 700; font-size: 15px; }
+  .choices { display: flex; flex-wrap: wrap; gap: 8px; }
+  .choice { border: 2px solid var(--line); background: var(--white); border-radius: 12px; padding: 9px 14px; font-size: 14.5px; cursor: pointer; }
+  .choice.on { border-color: var(--sea); background: var(--sea-soft); color: var(--sea); font-weight: 700; }
+  .choice:disabled { opacity: .45; cursor: default; }
+  .choice small { font-size: 11px; display: block; color: var(--ink-2); font-weight: 400; }
+  .dates { display: flex; gap: 8px; align-items: center; }
+  .dates input { flex: 1; min-width: 0; font: inherit; padding: 9px 10px; border: 2px solid var(--line); border-radius: 12px; background: var(--white); }
+
+  /* 시작 화면 */
+  .hello { text-align: center; padding: 40px 6px 10px; }
+  .hello h1 { font-size: 26px; margin: 12px 0 4px; }
+  .hello h1 span { color: var(--orange); }
+  .hello p { color: var(--ink-2); margin: 0 0 26px; }
+  .steps { display: flex; gap: 6px; justify-content: center; margin: 6px 0 14px; }
+  .steps i { width: 26px; height: 5px; border-radius: 3px; background: var(--line); }
+  .steps i.on { background: var(--sea); }
+
+  /* 하단 탭 */
+  .tabbar { flex: none; display: grid; grid-template-columns: repeat(4, 1fr); background: var(--white); border-top: 1px solid var(--line); padding: 6px 0 18px; }
+  .tabbar[hidden] { display: none; }
+  .tabbar button { border: none; background: none; font-size: 11.5px; color: var(--ink-2); cursor: pointer; padding: 4px 0; }
+  .tabbar button span { display: block; font-size: 20px; }
+  .tabbar button.on { color: var(--sea); font-weight: 700; }
+
+  /* 알림 메시지 */
+  .toast { position: absolute; left: 16px; right: 16px; bottom: 96px; background: var(--ink); color: #fff; border-radius: 14px; padding: 12px 14px; font-size: 14px;
+    opacity: 0; transform: translateY(10px); transition: .25s; pointer-events: none; z-index: 20; }
+  .toast.show { opacity: 1; transform: none; }
+
+  /* 시연용 조작판 (휴대폰 밖) */
+  .demo { width: 230px; font-size: 13px; color: var(--ink-2); }
+  .demo h2 { font-size: 14px; color: var(--ink); margin: 0 0 6px; }
+  .demo .box { background: var(--white); border-radius: 14px; padding: 12px; margin-bottom: 10px; }
+  .demo button { display: block; width: 100%; margin-top: 6px; border: 1px solid var(--line); background: var(--cream); border-radius: 10px; padding: 7px; cursor: pointer; text-align: left; }
+  .demo button.on { border-color: var(--sea); color: var(--sea); font-weight: 700; }
+</style>
+</head>
+<body>
+
+<div class="phone" id="phone">
+  <div class="status"><span id="clock">8:02</span><span>📶 🔋</span></div>
+  <main class="screen" id="screen"></main>
+  <nav class="tabbar" id="tabbar" hidden>
+    <button data-tab="today"><span>☀️</span>오늘</button>
+    <button data-tab="map"><span>📍</span>주변</button>
+    <button data-tab="together"><span>💸</span>함께</button>
+    <button data-tab="me"><span>🙂</span>내 여행</button>
+  </nav>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+</div>
+
+<aside class="demo" aria-label="시연용 조작판">
+  <div class="box"><h2>시연용 조작판</h2>휴대폰 밖에서 상황만 바꿉니다.</div>
+  <div class="box" id="demoWeather"></div>
+  <div class="box"><button data-demo="reset">↺ 처음부터 다시 (첫 실행)</button></div>
+</aside>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <g id="gyul">
+      <circle cx="32" cy="36" r="24" fill="#E8711C"/>
+      <circle cx="24" cy="28" r="6" fill="#F59A55" opacity=".7"/>
+      <path d="M32 12 C36 4 46 4 50 8 C44 12 38 14 32 12 Z" fill="#0F7C86"/>
+      <path d="M32 13 V18" stroke="#5a3a1a" stroke-width="2.5" stroke-linecap="round"/>
+      <circle cx="25" cy="38" r="2.6" fill="#1F2328"/><circle cx="39" cy="38" r="2.6" fill="#1F2328"/>
+      <path d="M27 45 Q32 49 37 45" stroke="#1F2328" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+      <circle cx="20" cy="44" r="3" fill="#F7A98B" opacity=".8"/><circle cx="44" cy="44" r="3" fill="#F7A98B" opacity=".8"/>
+    </g>
+  </defs>
+</svg>
+
+<script type="module">
+import * as L from './js/logic.js';
+
+// ───────── 상태 ─────────
+const TODAY = '2026-12-17';           // 시연: 여행 둘째 날 아침
+const state = {
+  screen: 'hello',
+  step: 0,
+  trip: { lang: L.defaultLang(navigator.language), start: '2026-12-16', end: '2026-12-19', transport: '', companion: '', notify: null },
+  errors: [],
+};
+
+const $screen = document.getElementById('screen');
+const $tabbar = document.getElementById('tabbar');
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const gyul = (size = 40) => `<svg viewBox="0 0 64 64" width="${size}" height="${size}" aria-hidden="true"><use href="#gyul"/></svg>`;
+const say = text => `<div class="gyul-say">${gyul(40)}<p>${esc(text)}</p></div>`;
+
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+// ───────── 화면 이동 ─────────
+function go(screen, extra = {}) {
+  Object.assign(state, { screen }, extra);
+  render();
+  $screen.scrollTop = 0;
+}
+
+const TAB_OF = { today: 'today', planb: 'today', detail: 'today', map: 'map', together: 'together', me: 'me' };
+
+function render() {
+  const view = VIEWS[state.screen] || VIEWS.soon;
+  $screen.className = 'screen' + (view.noPad ? ' no-pad' : '');
+  $screen.innerHTML = view.html();
+  const tab = TAB_OF[state.screen];
+  $tabbar.hidden = !tab;
+  $tabbar.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
+  view.after?.();
+  renderDemo();
+}
+
+// ───────── S1 첫 실행 ─────────
+function stepDots(n) { return `<div class="steps">${[0, 1, 2].map(i => `<i class="${i <= n ? 'on' : ''}"></i>`).join('')}</div>`; }
+
+const VIEWS = {
+  hello: {
+    html: () => `
+      <div class="hello">
+        ${gyul(96)}
+        <h1>반가워요, <span>제주</span>예요</h1>
+        <p>반가워요. 제주에서 오늘을 챙겨 드릴게요.</p>
+      </div>
+      <div class="q">어떤 말이 편하세요?</div>
+      <div class="choices">
+        ${L.LANGS.map(l => `<button class="choice ${state.trip.lang === l.code && l.ready ? 'on' : ''}" data-lang="${l.code}" ${l.ready ? '' : 'disabled'}>${l.label}${l.ready ? '' : '<small>곧 지원</small>'}</button>`).join('')}
+      </div>
+      <div style="margin-top:28px">
+        <button class="btn main" data-act="start">구글로 시작하기</button>
+        <button class="btn line" data-act="start">애플로 시작하기</button>
+        <button class="btn ghost" data-act="start">이메일로 시작하기</button>
+        <p class="small" style="text-align:center;margin:6px 0 0">전화번호 인증은 필요 없어요.</p>
+      </div>`,
+  },
+
+  trip: {
+    html: () => `
+      ${stepDots(1)}
+      ${say('여행 정보 세 가지만 알려 주세요.')}
+      <div class="q">언제까지 제주에 있어요?</div>
+      <div class="dates">
+        <input type="date" id="start" value="${state.trip.start}" aria-label="오는 날">
+        <span>~</span>
+        <input type="date" id="end" value="${state.trip.end}" aria-label="가는 날">
+      </div>
+      <div class="q">주로 무엇으로 다녀요?</div>
+      <div class="choices">${L.TRANSPORTS.map(t => `<button class="choice ${state.trip.transport === t ? 'on' : ''}" data-transport="${t}">${t}</button>`).join('')}</div>
+      <div class="q">누구랑 왔어요?</div>
+      <div class="choices">${L.COMPANIONS.map(c => `<button class="choice ${state.trip.companion === c ? 'on' : ''}" data-companion="${c}">${c}</button>`).join('')}</div>
+      ${state.errors.map(e => `<p class="err">${esc(e)}</p>`).join('')}
+      <div style="margin-top:26px"><button class="btn main" data-act="trip-next">다음</button></div>`,
+  },
+
+  notify: {
+    html: () => `
+      ${stepDots(2)}
+      <div class="hello" style="padding-top:20px">${gyul(80)}</div>
+      ${say('날씨가 바뀔 때만 알려 드릴게요. 비가 오면 플랜 B를 먼저 준비해 둘게요.')}
+      <div class="card small">알림은 비·바람 예보가 바뀔 때만 와요. 하루에 한두 번이 넘지 않아요.</div>
+      <div style="margin-top:20px">
+        <button class="btn main" data-act="notify-yes">알림 받기</button>
+        <button class="btn ghost" data-act="notify-no">나중에</button>
+      </div>`,
+  },
+
+  ready: {
+    html: () => `
+      ${stepDots(2)}
+      <div class="hello">${gyul(96)}<h1>준비 끝!</h1>
+        <p>${esc(L.tripSummary(state.trip))}<br>오늘을 챙겨 드릴게요.</p></div>
+      <button class="btn main" data-act="to-today">오늘 보러 가기</button>`,
+  },
+
+  soon: {
+    html: () => `
+      <div class="top"><h1>준비 중이에요</h1></div>
+      ${say('이 화면은 다음에 만들어요.')}
+      <button class="btn line" data-tab="today">오늘로 돌아가기</button>`,
+  },
+};
+
+// ───────── 누르기 처리 ─────────
+document.addEventListener('click', e => {
+  const b = e.target.closest('button');
+  if (!b || b.disabled) return;
+  const d = b.dataset;
+  if (d.lang) { state.trip.lang = d.lang; render(); }
+  else if (d.transport) { state.trip.transport = d.transport; render(); }
+  else if (d.companion) { state.trip.companion = d.companion; render(); }
+  else if (d.tab) go(d.tab);
+  else if (d.demo === 'reset') { state.trip.transport = ''; state.trip.companion = ''; state.trip.notify = null; go('hello', { errors: [] }); }
+  else if (d.act) ACTS[d.act]?.(d);
+});
+
+const ACTS = {
+  'start': () => go('trip', { errors: [] }),
+  'trip-next': () => {
+    state.trip.start = document.getElementById('start').value;
+    state.trip.end = document.getElementById('end').value;
+    state.errors = L.checkTrip(state.trip);
+    if (state.errors.length) render(); else go('notify');
+  },
+  'notify-yes': () => { state.trip.notify = true; go('ready'); },
+  'notify-no': () => { state.trip.notify = false; go('ready'); },
+  'to-today': () => go('today'),
+};
+
+// ───────── 시연용 조작판 ─────────
+function renderDemo() {
+  document.getElementById('demoWeather').innerHTML = `<h2>지금 화면</h2>${esc(state.screen)} · 여행 ${L.tripDay(state.trip.start, TODAY) ?? '-'}일째`;
+}
+
+render();
+</script>
+</body>
+</html>
