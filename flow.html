@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>오늘, 제주 — 메뉴 구조도</title>
+<style>
+  :root {
+    --bg: #f7f5f0; --surface: #ffffff; --ink: #1f2328; --ink-2: #5b6470; --line: #c9c4ba;
+    --accent: #e8711c; --accent-soft: #fdeedf; --sea: #0f7c86; --sea-soft: #e2f2f3;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #17191c; --surface: #22262b; --ink: #eceff2; --ink-2: #a3acb7; --line: #4a515a;
+      --accent: #f2893a; --accent-soft: #3a2a1c; --sea: #3fb3bd; --sea-soft: #1b3336;
+    }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+    font-family: "Malgun Gothic", "Apple SD Gothic Neo", system-ui, sans-serif; line-height: 1.5; }
+  main { max-width: 1120px; margin: 0 auto; padding: 32px 20px 48px; }
+  h1 { font-size: 24px; margin: 0 0 4px; }
+  .sub { color: var(--ink-2); margin: 0 0 20px; font-size: 14px; }
+  .legend { display: flex; gap: 18px; flex-wrap: wrap; font-size: 13px; color: var(--ink-2); margin-bottom: 24px; }
+  .legend span { display: inline-flex; align-items: center; gap: 6px; }
+  .sw { width: 26px; height: 14px; border-radius: 4px; border: 2px solid var(--sea); background: var(--surface); }
+  .sw.dash { border-style: dashed; border-color: var(--line); }
+  .sw.root { background: var(--accent); border-color: var(--accent); }
+
+  /* 나무: 앱 → 탭 → 화면 */
+  .tree { position: relative; }
+  .root { display: flex; justify-content: center; }
+  .root .node { background: var(--accent); color: #fff; border: none; padding: 12px 26px; font-size: 18px; font-weight: 700;
+    border-radius: 999px; box-shadow: 0 2px 8px rgba(0,0,0,.12); }
+  .root .node small { display: block; font-size: 12px; font-weight: 400; opacity: .9; text-align: center; }
+  .stem { width: 2px; height: 22px; background: var(--line); margin: 0 auto; }
+  .bar { height: 2px; background: var(--line); margin: 0 12.5%; }
+  .tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; }
+  .tab { display: flex; flex-direction: column; align-items: stretch; }
+  .tab > .stem { height: 18px; }
+  .when { font-size: 12px; color: var(--accent); font-weight: 700; text-align: center; margin-bottom: 6px; min-height: 36px; }
+  .tabhead { background: var(--sea); color: #fff; border-radius: 12px; padding: 10px 12px; text-align: center; }
+  .tabhead b { font-size: 16px; display: block; }
+  .tabhead span { font-size: 12px; opacity: .9; }
+  .kids { position: relative; margin: 0 0 0 18px; padding: 8px 0 0 0; }
+  .kid { position: relative; padding-left: 18px; margin-top: 10px; }
+  .kid::before { content: ""; position: absolute; left: 0; top: 22px; width: 18px; height: 0; border-top: 2px solid var(--line); }
+  .kid::after { content: ""; position: absolute; left: 0; top: -18px; height: calc(100% + 18px); border-left: 2px solid var(--line); }
+  .kid:last-child::after { height: 42px; }
+  .node { display: block; background: var(--surface); border: 2px solid var(--sea); border-radius: 10px; padding: 8px 10px; font-size: 14px; }
+  .node b { display: block; }
+  .node .d { font-size: 12px; color: var(--ink-2); }
+  .tag { display: inline-block; font-size: 11px; font-weight: 700; color: var(--sea); background: var(--sea-soft); border-radius: 4px; padding: 0 5px; margin-bottom: 2px; }
+  .kid.plain .node { border-color: var(--line); border-width: 1px; }
+  .kid.plain .tag { display: none; }
+  .kid.maybe::before, .kid.maybe::after { border-top-style: dashed; border-left-style: dashed; }
+  .kid.maybe .node { border-style: dashed; border-color: var(--ink-2); background: transparent; }
+  .kid.maybe .tag { color: var(--ink-2); background: transparent; border: 1px dashed var(--ink-2); }
+
+  /* 지민의 하루 */
+  .day { margin-top: 28px; background: var(--surface); border-radius: 12px; padding: 14px 16px; }
+  .day h2 { font-size: 15px; margin: 0 0 10px; }
+  .steps { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  .step { border-left: 3px solid var(--accent); padding: 2px 10px; font-size: 13px; }
+  .step b { display: block; }
+  .step span { color: var(--ink-2); }
+
+  .why { margin-top: 24px; background: var(--accent-soft); border-radius: 12px; padding: 14px 18px; font-size: 14px; }
+  .why h2 { font-size: 15px; margin: 0 0 6px; }
+  .why p { margin: 4px 0; }
+  .foot { margin-top: 14px; font-size: 12px; color: var(--ink-2); }
+  .foot a { color: var(--sea); }
+
+  @media (max-width: 760px) {
+    .tabs, .steps { grid-template-columns: 1fr 1fr; }
+    .bar { display: none; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <h1>🍊 오늘, 제주 — 메뉴 구조도</h1>
+  <p class="sub">기능목록의 '꼭 필요' 4개로 짠 메뉴입니다. 핵심 페르소나 <b>지민</b>(2030 동행 드라이버, 42%)이 앱을 여는 순간에 맞춰 하단 탭 4개로 나눴습니다.</p>
+
+  <div class="legend">
+    <span><i class="sw root"></i>앱</span>
+    <span><i class="sw"></i>꼭 필요 기능</span>
+    <span><i class="sw" style="border-color:var(--line);border-width:1px"></i>기본 화면</span>
+    <span><i class="sw dash"></i>있으면 좋음 (나중에 붙일 자리)</span>
+  </div>
+
+  <div class="tree">
+    <div class="root"><div class="node">오늘, 제주<small>앱을 열면 '오늘' 탭부터</small></div></div>
+    <div class="stem"></div>
+    <div class="bar"></div>
+    <div class="tabs">
+
+      <div class="tab">
+        <div class="stem"></div>
+        <div class="when">아침, 숙소에서<br>비가 오기 시작한 순간</div>
+        <div class="tabhead"><b>☀️ 오늘</b><span>홈 · 날씨와 코스</span></div>
+        <div class="kids">
+          <div class="kid plain"><div class="node"><b>오늘 날씨·바람</b><span class="d">시간대별 비·바람 예보</span></div></div>
+          <div class="kid"><div class="node"><span class="tag">꼭 필요</span><b>날씨 플랜 B</b><span class="d">예보가 바뀌면 알림 → 근처 실내 대안 코스</span></div></div>
+          <div class="kid plain"><div class="node"><b>오늘 코스</b><span class="d">날씨에 맞춘 하루 추천 코스</span></div></div>
+          <div class="kid maybe"><div class="node"><span class="tag">있으면 좋음</span><b>가족 맞춤 코스</b><span class="d">아이 낮잠·짧은 이동 거리 (서준)</span></div></div>
+        </div>
+      </div>
+
+      <div class="tab">
+        <div class="stem"></div>
+        <div class="when">어디 갈지 고를 때<br>점심 직전, 이동 중에</div>
+        <div class="tabhead"><b>📍 주변</b><span>지도 · 장소와 식당</span></div>
+        <div class="kids">
+          <div class="kid"><div class="node"><span class="tag">꼭 필요</span><b>현지인 추천 장소</b><span class="d">덜 알려진 곳, 방문 인증 후기</span></div></div>
+          <div class="kid"><div class="node"><span class="tag">꼭 필요</span><b>식당 예상 대기 시간</b><span class="d">대기·혼잡도, 붐비면 근처 덜 붐비는 곳</span></div></div>
+          <div class="kid plain"><div class="node"><b>장소 상세</b><span class="d">영업시간·길찾기·저장</span></div></div>
+          <div class="kid maybe"><div class="node"><span class="tag">있으면 좋음</span><b>버스 동선 추천</b><span class="d">버스 도착 시간에 맞춘 길 (하은)</span></div></div>
+        </div>
+      </div>
+
+      <div class="tab">
+        <div class="stem"></div>
+        <div class="when">결제한 직후<br>마지막 날 밤</div>
+        <div class="tabhead"><b>💸 함께</b><span>경비 · 정산</span></div>
+        <div class="kids">
+          <div class="kid plain"><div class="node"><b>여행 만들기·초대</b><span class="d">일정과 함께 갈 사람 등록</span></div></div>
+          <div class="kid"><div class="node"><span class="tag">꼭 필요</span><b>경비 기록</b><span class="d">누가 얼마 냈는지 바로 기록</span></div></div>
+          <div class="kid"><div class="node"><span class="tag">꼭 필요</span><b>1/N 정산</b><span class="d">마지막 날 한 번에 나누기</span></div></div>
+        </div>
+      </div>
+
+      <div class="tab">
+        <div class="stem"></div>
+        <div class="when">여행 전·후<br>언제든</div>
+        <div class="tabhead"><b>🙂 내 여행</b><span>저장 · 설정</span></div>
+        <div class="kids">
+          <div class="kid plain"><div class="node"><b>저장한 장소</b><span class="d">인스타·검색에서 본 곳 모아 두기</span></div></div>
+          <div class="kid plain"><div class="node"><b>알림·설정</b><span class="d">플랜 B 알림 켜기/끄기</span></div></div>
+          <div class="kid maybe"><div class="node"><span class="tag">있으면 좋음</span><b>다국어 안내</b><span class="d">언어 설정으로 앱 전체 영어·중국어 (Emily)</span></div></div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <div class="day">
+    <h2>지민의 하루와 탭</h2>
+    <div class="steps">
+      <div class="step"><b>아침 · 숙소</b><span>☀️ 오늘 → 날씨 보고 코스 고르기</span></div>
+      <div class="step"><b>오후 · 비 시작, 차 안</b><span>☀️ 오늘 → 플랜 B 알림 열기</span></div>
+      <div class="step"><b>점심 직전 · 이동 중</b><span>📍 주변 → 대기 짧은 식당</span></div>
+      <div class="step"><b>마지막 날 밤</b><span>💸 함께 → 1/N 정산</span></div>
+    </div>
+  </div>
+
+  <div class="why">
+    <h2>왜 이렇게 구성했나</h2>
+    <p>지민은 기능을 찾아 들어오는 사람이 아니라 <b>"비가 온다", "배고프다", "돈을 나눠야 한다"는 순간</b>에 앱을 엽니다. 그래서 메뉴를 기능 이름이 아니라 그 순간(오늘 · 주변 · 함께)으로 나눠, 어떤 순간이든 탭 한 번에 닿게 했습니다.</p>
+    <p>원하는 기능 1위인 날씨(52%)와 일정 변경 경험 80%를 반영해 앱을 열면 바로 '오늘' 탭의 날씨와 플랜 B가 보이게 했고, 현지인 추천(지민 그룹 62%)과 식당 대기(지민 그룹 불편 1위 52%)는 지도 위에서 함께 고르도록 '주변' 탭에 묶었습니다.</p>
+    <p>그림은 메뉴의 깊이(앱 → 탭 → 화면)를 보여 주는 나무 모양에, 탭마다 '언제 쓰는지'를 붙였습니다. '있으면 좋음' 기능은 점선으로, 나중에 어느 탭에 붙을지 자리만 표시했습니다.</p>
+  </div>
+
+  <p class="foot">근거: <a href="docs/기능목록.md">docs/기능목록.md</a> · <a href="docs/페르소나.md">docs/페르소나.md</a> · <a href="report.html#insights">설문 리포트</a> — 숫자는 AI로 만든 가상 응답 50건 기준입니다.</p>
+</main>
+</body>
+</html>
