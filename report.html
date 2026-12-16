@@ -16,6 +16,7 @@
     --series-1: #257de0;
     --series-2: #f47230;
     --series-3: #00b894;
+    --series-4: #f2a600;
   }
   @media (prefers-color-scheme: dark) {
     :root:where(:not([data-theme="light"])) .viz-root {
@@ -29,6 +30,7 @@
       --series-1: #338ced;
       --series-2: #e76624;
       --series-3: #00a888;
+      --series-4: #d28e05;
     }
   }
   :root[data-theme="dark"] .viz-root {
@@ -42,6 +44,7 @@
     --series-1: #338ced;
     --series-2: #e76624;
     --series-3: #00a888;
+    --series-4: #d28e05;
   }
   * { box-sizing: border-box; }
   body { margin: 0; }
@@ -100,6 +103,24 @@
   .ins dl { margin: 0; font-size: 14px; display: grid; grid-template-columns: auto 1fr; gap: 4px 10px; }
   .ins dt { font-weight: 700; color: var(--accent); white-space: nowrap; }
   .ins dd { margin: 0; }
+  .groups { margin-top: 32px; }
+  .groups > h2 { font-size: 20px; margin: 0 0 4px; }
+  .groups > p { margin: 0 0 12px; font-size: 13px; color: var(--text-secondary); }
+  .share { display: flex; height: 22px; gap: 2px; margin: 8px 0 6px; }
+  .share div { height: 100%; }
+  .share div:first-child { border-radius: 4px 0 0 4px; }
+  .share div:last-child { border-radius: 0 4px 4px 0; }
+  .gcards { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 12px; margin-top: 14px; }
+  .gcard { background: var(--surface-1); border-radius: 16px; padding: 18px 20px; }
+  .gcard .gh { display: flex; align-items: center; gap: 10px; }
+  .gcard .gh i { width: 12px; height: 12px; border-radius: 3px; flex: none; }
+  .gcard .gh b { font-size: 16px; flex: 1; }
+  .gcard .gh span { font-size: 22px; font-weight: 700; color: var(--accent); }
+  .gcard .gsub { font-size: 12.5px; color: var(--text-secondary); margin: 2px 0 10px 22px; }
+  .gcard dl { margin: 0; font-size: 13.5px; display: grid; grid-template-columns: 92px 1fr; gap: 5px 8px; }
+  .gcard dt { color: var(--text-secondary); }
+  .gcard dd { margin: 0; }
+  .gcard dd b { color: var(--text-primary); }
   footer { margin-top: 28px; font-size: 12.5px; color: var(--text-secondary); }
 </style>
 </head>
@@ -162,6 +183,74 @@
         <dt>앱 반영</dt><dd>버스 안내·식당 메뉴·지도를 영어와 중국어로 볼 수 있게 하고, 해외 카드 결제가 되는 곳을 표시합니다.</dd>
       </dl>
     </div></div>
+  </section>
+
+  <section class="groups" id="groups">
+    <h2>응답자 대표 그룹 4개</h2>
+    <p>묶는 기준: ① 언어를 불편으로 꼽았거나 외국어로 답한 사람을 먼저 "외국인"으로 묶고, ② 나머지는 동행과 이동 수단이 비슷한 사람끼리 묶었습니다. 국적 문항이 없어 외국인 여부는 답을 보고 추정했습니다. 괄호 안 비율은 그룹 안에서의 비율입니다.</p>
+    <div class="share" role="img" aria-label="그룹 비율: 동행 드라이버 42%, 가족 드라이브 26%, 뚜벅이 혼행족 16%, 첫 방문 외국인 16%">
+      <div style="width:42%;background:var(--series-1)" title="2030 동행 드라이버 21명 (42%)"></div>
+      <div style="width:26%;background:var(--series-2)" title="가족 드라이브 여행자 13명 (26%)"></div>
+      <div style="width:16%;background:var(--series-3)" title="뚜벅이 혼행족 8명 (16%)"></div>
+      <div style="width:16%;background:var(--series-4)" title="첫 방문 외국인 8명 (16%)"></div>
+    </div>
+    <div class="legend">
+      <span><i style="background:var(--series-1)"></i>2030 동행 드라이버 <b>42%</b></span>
+      <span><i style="background:var(--series-2)"></i>가족 드라이브 여행자 <b>26%</b></span>
+      <span><i style="background:var(--series-3)"></i>뚜벅이 혼행족 <b>16%</b></span>
+      <span><i style="background:var(--series-4)"></i>첫 방문 외국인 <b>16%</b></span>
+    </div>
+
+    <div class="gcards">
+      <div class="gcard">
+        <div class="gh"><i style="background:var(--series-1)"></i><b>2030 동행 드라이버</b><span>42%</span></div>
+        <div class="gsub">21명 · 앱 사용 의향 3.8점 (4~5점 71%)</div>
+        <dl>
+          <dt>동행</dt><dd>연인·부부 12명, 친구 6명, 단체·직장 3명</dd>
+          <dt>연령</dt><dd><b>20대 62%</b> (13명)</dd>
+          <dt>이동 수단</dt><dd><b>렌터카 81%</b> (17명)</dd>
+          <dt>가장 큰 불편</dt><dd><b>식당 정보·대기 시간 52%</b>, 날씨 변화 대응 48%</dd>
+          <dt>원하는 기능</dt><dd><b>현지인 추천 장소 62%</b>, 날씨에 맞춘 코스 추천 57%</dd>
+        </dl>
+      </div>
+      <div class="gcard">
+        <div class="gh"><i style="background:var(--series-2)"></i><b>가족 드라이브 여행자</b><span>26%</span></div>
+        <div class="gsub">13명 · 앱 사용 의향 4.2점 (4~5점 85%)</div>
+        <dl>
+          <dt>동행</dt><dd>아이 동반 가족 8명, 성인 가족 5명</dd>
+          <dt>연령</dt><dd><b>30~40대 62%</b> (8명), 50대 이상 38%</dd>
+          <dt>이동 수단</dt><dd><b>렌터카 92%</b> (12명)</dd>
+          <dt>가장 큰 불편</dt><dd><b>날씨 변화 대응 62%</b>, 이동·교통 54%</dd>
+          <dt>원하는 기능</dt><dd><b>날씨에 맞춘 코스 추천 85%</b>, 현지인 추천 장소 54%</dd>
+        </dl>
+      </div>
+      <div class="gcard">
+        <div class="gh"><i style="background:var(--series-3)"></i><b>뚜벅이 혼행족</b><span>16%</span></div>
+        <div class="gsub">8명 · 앱 사용 의향 4.6점 (4~5점 100%)</div>
+        <dl>
+          <dt>동행</dt><dd>혼자 8명</dd>
+          <dt>연령</dt><dd><b>20대 75%</b> (6명), 30대 25%</dd>
+          <dt>이동 수단</dt><dd><b>버스 88%</b> (7명), 자전거·도보 1명 — 차 없는 여행</dd>
+          <dt>가장 큰 불편</dt><dd><b>이동·교통 100%</b>, 숙소 찾기·일정 짜기 각 50%</dd>
+          <dt>원하는 기능</dt><dd><b>대중교통 길찾기 100%</b>, 현지인 추천 장소 50%</dd>
+        </dl>
+      </div>
+      <div class="gcard">
+        <div class="gh"><i style="background:var(--series-4)"></i><b>첫 방문 외국인</b><span>16%</span></div>
+        <div class="gsub">8명 · 앱 사용 의향 4.5점 (4~5점 100%) · 첫 방문 88%</div>
+        <dl>
+          <dt>동행</dt><dd>혼자 3명, 연인·부부 3명, 친구 2명</dd>
+          <dt>연령</dt><dd><b>20대 75%</b> (6명), 40대 25%</dd>
+          <dt>이동 수단</dt><dd><b>택시 63%</b> (5명), 렌터카 2명, 버스 1명</dd>
+          <dt>가장 큰 불편</dt><dd><b>언어 100%</b>, 식당 정보·대기 시간 75%</dd>
+          <dt>원하는 기능</dt><dd><b>다국어 안내 100%</b>, 대중교통 길찾기 50%</dd>
+        </dl>
+      </div>
+    </div>
+    <div class="analysis" style="background:var(--surface-1)">
+      <p>가장 큰 그룹인 <b>2030 동행 드라이버</b>(42%)는 사용 의향이 3.8점으로 네 그룹 중 가장 낮아, 맛집 대기·현지인 추천처럼 이 그룹에 딱 맞는 기능으로 설득해야 합니다.</p>
+      <p>반대로 <b>뚜벅이 혼행족</b>과 <b>첫 방문 외국인</b>은 수는 적지만 불편과 원하는 기능이 한 가지로 모이고 의향도 4.5점 이상이라, 대중교통 길찾기·다국어 안내만으로도 빠르게 사용자를 얻을 수 있습니다.</p>
+    </div>
   </section>
 
   <div id="questions"></div>
