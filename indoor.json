@@ -1,0 +1,8 @@
+[
+  { "id": 101, "name": "제주도립미술관", "short": "도립미술관", "kind": "미술관", "location": "제주시 연동 (1100로)", "visit_minutes": 60 },
+  { "id": 102, "name": "국립제주박물관", "short": "제주박물관", "kind": "박물관", "location": "제주시 건입동", "visit_minutes": 60 },
+  { "id": 103, "name": "동문재래시장", "short": "동문시장", "kind": "시장", "location": "제주시 이도1동", "visit_minutes": 60 },
+  { "id": 104, "name": "넥슨컴퓨터박물관", "short": "컴퓨터박물관", "kind": "박물관", "location": "제주시 노형동", "visit_minutes": 90 },
+  { "id": 105, "name": "본태박물관", "short": "본태박물관", "kind": "박물관", "location": "서귀포시 안덕면 상천리", "visit_minutes": 60 },
+  { "id": 106, "name": "아쿠아플라넷 제주", "short": "아쿠아플라넷", "kind": "아쿠아리움", "location": "서귀포시 성산읍 고성리", "visit_minutes": 90 }
+]

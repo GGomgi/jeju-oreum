@@ -170,3 +170,45 @@ test('S3: 원래 일정에 있는 오름은 플랜 B에 다시 넣지 않는다'
   assert.equal(cs.length, 3);
   cs.forEach(c => c.stops.forEach(s => assert.notEqual(s.id, 2)));
 });
+
+// ───────── 비 오는 오전 채우기 ─────────
+const loadIndoor = async () => {
+  const { readFile } = await import('node:fs/promises');
+  return JSON.parse(await readFile(new URL('../indoor.json', import.meta.url), 'utf8'));
+};
+
+test('오전: 실내 장소는 모두 지도 위치가 있고, 오름과 id가 겹치지 않는다', async () => {
+  const [indoor, oreums] = [await loadIndoor(), await loadOreums()];
+  indoor.forEach(p => { assert.ok(L.placeOf(p.location), p.name); assert.ok(p.visit_minutes > 0); });
+  const ids = [...indoor, ...oreums].map(p => p.id);
+  assert.equal(new Set(ids).size, ids.length);
+  assert.equal(L.placeOf('서귀포시 성산읍 고성리').key, '고성리');   // 성산일출봉 자리와 헷갈리지 않게
+});
+
+test('오전: 실내 코스는 비 그치기(15시) 전에 끝나고 서로 겹치지 않는다', async () => {
+  const cs = L.morningCourses(await loadIndoor(), { start: '10:00', until: '15:00' });
+  assert.equal(cs.length, 3);
+  cs.forEach(c => { assert.ok(L.toMin(c.end) <= L.toMin('15:00')); c.stops.forEach(s => assert.equal(s.kind, 'indoor')); });
+  const ids = cs.flatMap(c => c.stops.map(s => s.id));
+  assert.equal(new Set(ids).size, ids.length);
+});
+
+test('오전: 하루 코스 = 실내(15시 전) → 쉬는 시간 → 오름(15시 뒤), 해 지기 전 끝', async () => {
+  const [indoor, oreums] = [await loadIndoor(), await loadOreums()];
+  const days = L.dayPlans(indoor, oreums, { exclude: [2] });
+  assert.equal(days.length, 3);
+  days.forEach(d => {
+    assert.ok(d.beforeSunset);
+    d.stops.filter(s => s.kind === 'indoor').forEach(s => assert.ok(L.toMin(s.leave) <= L.toMin('15:00')));
+    d.stops.filter(s => s.kind === 'oreum').forEach(s => { assert.ok(L.toMin(s.arrive) >= L.toMin('15:00')); assert.notEqual(s.id, 2); });
+  });
+  assert.ok(days.some(d => d.gap && d.gap.to === '15:00'));
+});
+
+test('오전: 하루 코스에서 한 곳을 빼도 오전·오후 시작 시각은 그대로', async () => {
+  const [indoor, oreums] = [await loadIndoor(), await loadOreums()];
+  const d = L.dayPlans(indoor, oreums)[0];
+  const r = L.removeStop(d, d.stops[0].id, [...indoor, ...oreums]);
+  assert.equal(r.stops.length, d.stops.length - 1);
+  assert.equal(r.amStart, '10:00'); assert.equal(r.pmStart, '15:00');
+});

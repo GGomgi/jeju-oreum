@@ -209,6 +209,8 @@ const state = {
   errors: [],
   weather: L.WEATHER.rain,
   oreums: null,           // oreums.json
+  indoor: [],             // indoor.json (실내 장소 예시)
+  layer: null,            // 지도 레이어: null이면 날씨 따라 (비 → 실내)
   loadError: '',
   movedOriginal: false,
   picks: [],              // 지도에서 담은 오름 id
@@ -220,22 +222,30 @@ const ORIGINAL = { id: 2, time: '10:00' };   // 원래 일정: 새별오름 10�
 
 async function loadOreums() {
   try {
-    const r = await fetch('oreums.json');
-    if (!r.ok) throw new Error(r.status);
-    state.oreums = await r.json();
+    const [r, ri] = await Promise.all([fetch('oreums.json'), fetch('indoor.json')]);
+    if (!r.ok || !ri.ok) throw new Error(r.status);
+    [state.oreums, state.indoor] = await Promise.all([r.json(), ri.json()]);
   } catch (e) {
     state.loadError = '오름 정보를 못 불러왔어요. 로컬 서버(http://127.0.0.1)나 GitHub Pages 주소로 열어 주세요.';
   }
   render();
 }
-const oreumById = id => state.oreums?.find(o => o.id === id);
+const allPlaces = () => [...(state.oreums || []), ...state.indoor];
+const oreumById = id => allPlaces().find(o => o.id === id);
 const MONTH = new Date(TODAY).getMonth() + 1;
-const LABEL_POS = { '애월읍': [0, -16], '세화리': [0, -16], '종달리': [2, 17], '송당리': [-24, 12], '성산읍': [-16, 18], '가시리': [0, 17] };
+const LABEL_POS = { '노형동': [-34, 2], '연동': [0, 16], '이도1동': [4, 16], '건입동': [36, 2], '상천리': [0, 16], '고성리': [-8, 17], '애월읍': [0, -16], '세화리': [0, -16], '종달리': [2, 17], '송당리': [-24, 12], '성산읍': [-16, 18], '가시리': [0, 17] };
 const ISLAND = 'M28,122 C34,72 118,40 192,44 C274,48 338,80 338,122 C338,168 272,194 186,196 C98,198 22,172 28,122 Z';
 const planStart = () => state.weather.kind === 'rain' ? state.weather.until : '10:00';
-const planB = () => state.oreums ? L.planBCourses(state.oreums, { start: planStart(), transport: state.trip.transport || '렌터카', month: MONTH, exclude: [ORIGINAL.id] }) : [];
-const routeHtml = c => `<div class="route"><span>🏠 ${c.start}</span>${c.stops.map(x => `<i>${x.move}분</i><span>⛰️ ${esc(x.name)} ${x.arrive}</span>`).join('')}</div>`;
-const tagsHtml = c => L.courseTags(c, state.oreums, MONTH).map(t => `<span class="tag ${t.k}">${esc(t.t)}</span>`).join('');
+const planB = () => {
+  if (!state.oreums) return [];
+  const opt = { transport: state.trip.transport || '렌터카', month: MONTH, exclude: [ORIGINAL.id] };
+  return state.weather.kind === 'rain'
+    ? L.dayPlans(state.indoor, state.oreums, { ...opt, amStart: '10:00', pmStart: state.weather.until })
+    : L.planBCourses(state.oreums, { ...opt, start: planStart() });
+};
+const icon = x => x.kind === 'indoor' ? '🏛️' : '⛰️';
+const routeHtml = c => `<div class="route"><span>🏠 ${c.start}</span>${c.stops.map(x => `${c.gap && x.arrive >= c.pmStart && x === c.stops.find(y => y.kind === 'oreum') ? `<i>☔→⛅ ${c.pmStart}</i>` : ''}<i>${x.move}분</i><span>${icon(x)} ${esc(x.name)} ${x.arrive}</span>`).join('')}</div>`;
+const tagsHtml = c => L.courseTags(c, allPlaces(), MONTH).map(t => `<span class="tag ${t.k}">${esc(t.t)}</span>`).join('');
 
 const $screen = document.getElementById('screen');
 const $tabbar = document.getElementById('tabbar');
@@ -374,16 +384,17 @@ const VIEWS = {
       const cs = planB(), rain = state.weather.kind === 'rain';
       return `
         <div class="top"><button class="back" data-tab="today" aria-label="뒤로">‹</button><h1>${rain ? '비 오는 오늘, 이렇게 어때요?' : '오늘, 이렇게 어때요?'}</h1></div>
-        ${say(rain ? `비 그친 ${L.hourLabel(planStart()).replace('오후 ', '')}부터, 해 지기 전에 다녀올 코스예요.` : '해 지기 전에 다녀올 오름 코스예요.')}
+        ${say(rain ? `비 오는 동안은 실내에서, ${L.hourLabel(planStart()).replace('오후 ', '')}에 그치면 오름으로 가는 하루 코스예요.` : '해 지기 전에 다녀올 오름 코스예요.')}
         ${rain ? `<div class="tip">☔ ${L.hourLabel(planStart())}에 비가 그쳐요. 비 온 뒤라 길이 미끄러워요.</div>` : ''}
         ${cs.length ? cs.map((c, i) => `
           <article class="course">
-            <div class="head"><b>${esc(c.stops.map(x => x.name).join(' + '))}</b><span class="small">이동 ${c.travel}분 · ${esc(c.transport)}</span></div>
+            <div class="head"><b>${esc(c.stops.map(x => oreumById(x.id)?.short || x.name).join(' → '))}</b><span class="small" style="white-space:nowrap">이동 ${c.travel}분</span></div>
             ${routeHtml(c)}
             <div>${tagsHtml(c)}</div>
-            <div class="small" style="margin-top:6px">${L.hourLabel(c.end)}에 끝나요 · 해 지는 시각 ${L.hourLabel(L.SUNSET)}</div>
+            <div class="small" style="margin-top:6px">${L.hourLabel(c.end)}에 끝나요${c.stops.some(x => x.kind === 'oreum') ? ` · 해 지는 시각 ${L.hourLabel(L.SUNSET)}` : ` · ${esc(c.transport)}로는 해 지기 전에 오름까지 다녀오기 어려워요`}</div>
             <button class="btn main" data-act="open-course" data-i="${i}">이 코스 보기</button>
           </article>`).join('') : say('오늘은 해 지기 전에 다녀올 코스가 없어요. 지도에서 가까운 곳을 골라 보세요.')}
+        ${rain ? '<p class="small">🏛️ 실내 장소는 예시로 고른 실제 장소예요. 영업시간·휴관일은 가기 전에 확인해 주세요. 머무는 시간은 어림이에요.</p>' : ''}
         <button class="btn line" data-tab="map">지도에서 직접 고르기</button>`;
     },
   },
@@ -392,14 +403,23 @@ const VIEWS = {
     html: () => {
       if (!state.oreums) return VIEWS.today.html();
       const rain = state.weather.kind === 'rain', tr = state.trip.transport || '렌터카';
+      const layer = state.layer || (rain ? 'indoor' : 'oreum');
+      const shown = layer === 'indoor' ? state.indoor : state.oreums;
       const sel = oreumById(state.selected);
-      const pins = state.oreums.map(o => {
+      const pins = shown.map(o => {
         const p = L.placeOf(o.location), [lx, ly] = LABEL_POS[p.key] || [0, -16];
         return `<g class="mpin ${state.picks.includes(o.id) ? 'picked' : ''} ${state.selected === o.id ? 'sel' : ''}" data-pin="${o.id}" role="button" tabindex="0" aria-label="${esc(o.name)}">
-          <circle cx="${p.x}" cy="${p.y}" r="9"/><text x="${p.x}" y="${p.y + 1}" font-size="10">⛰️</text>
-          <text class="lab" x="${p.x + lx}" y="${p.y + ly}">${esc(o.name)}</text></g>`;
+          <circle cx="${p.x}" cy="${p.y}" r="9"/><text x="${p.x}" y="${p.y + 1}" font-size="10">${L.isIndoor(o) ? '🏛️' : '⛰️'}</text>
+          <text class="lab" x="${p.x + lx}" y="${p.y + ly}">${esc(o.short || o.name)}</text></g>`;
       }).join('');
-      const card = sel ? (() => { const f = L.fromStay(sel, tr), picked = state.picks.includes(sel.id); return `
+      const card = sel && L.isIndoor(sel) ? (() => { const f = L.fromStay(sel, tr), picked = state.picks.includes(sel.id); return `
+        <section class="card ocard">
+          <h3>${esc(sel.name)}</h3>
+          <div class="facts"><span>🏛️ <b>${esc(sel.kind)}</b> · 실내</span><span>${tr === '버스' ? '🚌' : '🚗'} 숙소에서 <b>${f.min}분</b> (${f.km}km)</span><span>⏱️ 약 ${sel.visit_minutes}분 머무름 (어림)</span></div>
+          <div class="story">📍 ${esc(sel.location)}<br>영업시간·휴관일은 가기 전에 확인해 주세요.</div>
+          ${rain ? `<p class="small" style="margin:0 0 10px">☔ 비 오는 동안 (${L.hourLabel(state.weather.until)} 전) 가기 좋아요.</p>` : ''}
+          <button class="btn ${picked ? 'line' : 'main'}" data-act="pick" data-id="${sel.id}">${picked ? '코스에서 빼기' : '코스에 담기'}</button>
+        </section>`; })() : sel ? (() => { const f = L.fromStay(sel, tr), picked = state.picks.includes(sel.id); return `
         <section class="card ocard">
           <h3>${esc(sel.name)}</h3>
           <div class="facts"><span>🚶 <b>${esc(sel.walking_time)}</b></span><span>${tr === '버스' ? '🚌' : '🚗'} 숙소에서 <b>${f.min}분</b> (${f.km}km)</span><span>⛰️ ${sel.elevation_m}m</span></div>
@@ -407,23 +427,23 @@ const VIEWS = {
           ${sel.notice ? `<div class="warnbox">⚠️ ${esc(sel.notice)}</div>` : ''}
           ${rain ? `<p class="small" style="margin:0 0 10px">☔ 비 그친 ${L.hourLabel(state.weather.until)} 이후에 가요.</p>` : ''}
           <button class="btn ${picked ? 'line' : 'main'}" data-act="pick" data-id="${sel.id}">${picked ? '코스에서 빼기' : '코스에 담기'}</button>
-        </section>`; })() : `<p class="small" style="text-align:center">핀을 누르면 오름 이야기를 볼 수 있어요.</p>`;
-      const list = state.oreums.map(o => { const f = L.fromStay(o, tr); return `
-        <button class="row listrow ${state.picks.includes(o.id) ? 'picked' : ''}" data-pin="${o.id}"><span style="font-size:22px">⛰️</span>
-          <span><b>${esc(o.name)}</b><span class="small">${esc(o.walking_time)} · 숙소에서 ${f.min}분</span></span><span class="go">›</span></button>`; }).join('');
+        </section>`; })() : `<p class="small" style="text-align:center">핀을 누르면 자세히 볼 수 있어요.</p>`;
+      const list = shown.map(o => { const f = L.fromStay(o, tr); return `
+        <button class="row listrow ${state.picks.includes(o.id) ? 'picked' : ''}" data-pin="${o.id}"><span style="font-size:22px">${L.isIndoor(o) ? '🏛️' : '⛰️'}</span>
+          <span><b>${esc(o.name)}</b><span class="small">${L.isIndoor(o) ? `${esc(o.kind)} · 약 ${o.visit_minutes}분` : esc(o.walking_time)} · 숙소에서 ${f.min}분</span></span><span class="go">›</span></button>`; }).join('');
       return `
         <div class="top"><h1>지금 여기, 갈 만한 곳</h1></div>
-        ${say(rain ? `비 오는 동안은 길이 미끄러워요. ${L.hourLabel(state.weather.until)}부터 갈 오름을 골라 보세요.` : '숙소 근처부터 갈 만한 오름이에요.')}
+        ${say(rain ? (layer === 'indoor' ? `비 오는 동안 갈 실내 장소예요. ${L.hourLabel(state.weather.until)}부터는 오름도 괜찮아요.` : `${L.hourLabel(state.weather.until)}에 비가 그치면 갈 오름이에요.`) : '숙소 근처부터 갈 만한 곳이에요.')}
         <div class="chips">
-          <button class="chip">⛰️ 오름</button>
-          <button class="chip" disabled title="다음에 추가">☔ 실내 (준비 중)</button>
+          <button class="chip ${layer === 'indoor' ? '' : 'off'}" data-act="layer" data-layer="indoor">☔ 실내</button>
+          <button class="chip ${layer === 'oreum' ? '' : 'off'}" data-act="layer" data-layer="oreum">⛰️ 오름</button>
           <button class="chip" disabled title="다음에 추가">🍜 식당 대기 (준비 중)</button>
         </div>
         ${state.listView ? list : `
         <div class="mapbox"><svg viewBox="18 34 330 172" role="img" aria-label="제주 개략 지도와 오름 핀">
           <path d="${ISLAND}" fill="var(--white)" stroke="var(--line)" stroke-width="1.5"/>
           <path d="M170,118 L182,98 L194,118 Z" fill="var(--line)"/><text x="182" y="128" font-size="9" fill="var(--ink-2)">한라산</text>
-          <circle cx="${L.STAY.x}" cy="${L.STAY.y}" r="7" fill="#2f7de1" stroke="#fff" stroke-width="2"/><text x="${L.STAY.x}" y="${L.STAY.y - 14}" font-size="10" fill="#2f7de1" font-weight="700">숙소</text>
+          <circle cx="${L.STAY.x}" cy="${L.STAY.y}" r="7" fill="#2f7de1" stroke="#fff" stroke-width="2"/><text x="${L.STAY.x - 22}" y="${L.STAY.y + 1}" font-size="10" fill="#2f7de1" font-weight="700">숙소</text>
           ${pins}
         </svg></div>
         ${card}`}
@@ -437,13 +457,17 @@ const VIEWS = {
       const c = state.course;
       if (!c) return VIEWS.soon.html();
       const isFixed = state.fixed === c;
-      const back = isFixed ? 'today' : (state.picks.length && !planB().includes(c) ? 'map' : 'planb');
+      const back = isFixed ? 'today' : (state.courseFrom || 'planb');
       const stops = c.stops.map(x => { const o = oreumById(x.id); return `
+        ${c.gap && x === c.stops.find(y => y.kind === 'oreum') ? `
+        <li><span class="dot" style="background:var(--orange);border-color:var(--orange-soft)"></span>
+          <div class="stop" style="background:var(--orange-soft)"><b>${c.gap.from}~${c.gap.to} 점심 · 쉬는 시간</b>
+            <div class="small">☔ 비 그치길 기다려요. 근처 식당·대기 시간은 준비 중이에요.</div></div></li>` : ''}
         <li><span class="dot"></span>
           <p class="move">${c.transport === '버스' ? '🚌' : '🚗'} ${x.move}분 이동</p>
           <div class="stop">
             <div class="hd"><b>${x.arrive} ${esc(x.name)}</b><span class="small">${x.leave}까지</span></div>
-            <div class="small">🚶 ${esc(o?.walking_time)}</div>
+            <div class="small">${x.kind === 'indoor' ? `🏛️ ${esc(o?.kind)} · 약 ${x.walk}분 둘러보기` : `🚶 ${esc(o?.walking_time)}`}</div>
             ${x.notice ? `<div class="small" style="color:var(--warn);margin-top:4px">⚠️ ${esc(x.notice)}</div>` : ''}
             ${!isFixed && c.stops.length > 1 ? `<button class="x" data-act="remove-stop" data-id="${x.id}">이 곳 빼기</button>` : ''}
           </div></li>`; }).join('');
@@ -457,7 +481,8 @@ const VIEWS = {
         </ol>
         <div class="card small">
           ${c.beforeSunset ? `🌅 해 지는 ${L.hourLabel(L.SUNSET)} 전에 끝나요.` : `<span style="color:var(--warn)">🌅 해 지는 ${L.hourLabel(L.SUNSET)}보다 늦게 끝나요. 한 곳을 빼 보세요.</span>`}<br>
-          🍜 근처 식당·대기 시간은 준비 중이에요.<br>
+          ${c.gap ? '' : '🍜 근처 식당·대기 시간은 준비 중이에요.<br>'}
+          ${c.stops.some(x => x.kind === 'indoor') ? '🏛️ 실내 장소 영업시간·휴관일은 가기 전에 확인해 주세요.<br>' : ''}
           <span style="opacity:.8">이동 시간은 개략 지도로 어림한 값이에요.</span>
         </div>
         ${isFixed ? `
@@ -488,7 +513,7 @@ document.addEventListener('click', e => {
   else if (d.companion) { state.trip.companion = d.companion; render(); }
   else if (d.tab) go(d.tab);
   else if (d.demo === 'rain' || d.demo === 'clear') { state.weather = L.WEATHER[d.demo]; render(); }
-  else if (d.demo === 'reset') { state.trip.transport = ''; state.trip.companion = ''; state.trip.notify = null; go('hello', { errors: [], movedOriginal: false, fixed: null, weather: L.WEATHER.rain, picks: [], selected: null, listView: false }); }
+  else if (d.demo === 'reset') { state.trip.transport = ''; state.trip.companion = ''; state.trip.notify = null; go('hello', { errors: [], movedOriginal: false, fixed: null, weather: L.WEATHER.rain, picks: [], selected: null, listView: false, layer: null }); }
   else if (d.act) ACTS[d.act]?.(d);
 });
 
@@ -511,10 +536,11 @@ const ACTS = {
   'to-planb': () => go('planb'),
   'move-original': () => { state.movedOriginal = true; render(); toast('원래 일정을 오후 3시 30분으로 옮겼어요.'); },
   'open-fixed': () => go('detail', { course: state.fixed }),
-  'open-course': d => go('detail', { course: planB()[Number(d.i)] }),
+  'open-course': d => go('detail', { course: planB()[Number(d.i)], courseFrom: 'planb' }),
+  'layer': d => { state.layer = d.layer; state.selected = null; render(); },
   'pick': d => { const id = Number(d.id); const had = state.picks.includes(id); state.picks = L.togglePick(state.picks, id); render(); toast(had ? '코스에서 뺐어요.' : '코스에 담았어요.'); },
   'toggle-list': () => { state.listView = !state.listView; render(); },
-  'remove-stop': d => { state.course = L.removeStop(state.course, Number(d.id), state.oreums); render(); toast('뺐어요. 시간표를 다시 짰어요.'); },
+  'remove-stop': d => { state.course = L.removeStop(state.course, Number(d.id), allPlaces()); render(); toast('뺐어요. 시간표를 다시 짰어요.'); },
   'fix': () => { state.fixed = state.course; render(); $screen.scrollTop = 0; },
   'unfix': () => { state.fixed = null; go('planb'); },
   'restore': () => { state.fixed = null; render(); toast('원래 일정으로 되돌렸어요.'); },
@@ -525,8 +551,10 @@ const ACTS = {
     catch { toast('복사가 안 돼요. 화면을 캡처해 보내 주세요.'); }
   },
   'make-course': () => {
-    const stops = L.orderByNearest(state.picks.map(oreumById));
-    go('detail', { course: L.buildCourse(stops, { start: planStart(), transport: state.trip.transport || '렌터카' }) });
+    const picked = state.picks.map(oreumById);
+    const am = L.orderByNearest(picked.filter(L.isIndoor)), pm = L.orderByNearest(picked.filter(o => !L.isIndoor(o)));
+    const rain = state.weather.kind === 'rain';
+    go('detail', { courseFrom: 'map', course: L.buildDay(am, pm, { amStart: '10:00', pmStart: rain ? state.weather.until : '10:00', transport: state.trip.transport || '렌터카' }) });
   },
 };
 

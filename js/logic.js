@@ -79,7 +79,7 @@ export function seasonOf(month) {
 // 비 예보일 때만 플랜 B 배너를 띄운다
 export function todayBanner(weather, count) {
   if (!weather || weather.kind !== 'rain') return null;
-  return { title: `${hourLabel(weather.until)}까지 비`, text: count ? `비 그친 뒤 다녀올 오름 코스 ${count}개를 준비했어요.` : '비 그친 뒤 다녀올 오름 코스를 준비했어요.' };
+  return { title: `${hourLabel(weather.until)}까지 비`, text: count ? `비 오는 동안은 실내, 그친 뒤엔 오름. 하루 코스 ${count}개를 준비했어요.` : '비 그친 뒤 다녀올 오름 코스를 준비했어요.' };
 }
 
 export function weatherLine(weather) {
@@ -110,6 +110,14 @@ export function walkTotal(o) {
 // ───────── S3 플랜 B 코스 ─────────
 // 지도(360×230 개략도) 위 위치. oreums.json의 location(읍·면·리)으로 찾는다.
 export const PLACES = [
+  // 실내 장소 (indoor.json) — '고성리'는 '성산읍'보다 먼저 찾아야 해서 앞에 둔다
+  { key: '노형동', x: 138, y: 78 },
+  { key: '연동', x: 158, y: 92 },
+  { key: '이도1동', x: 182, y: 60 },
+  { key: '건입동', x: 200, y: 50 },
+  { key: '상천리', x: 102, y: 160 },
+  { key: '고성리', x: 322, y: 122 },
+  // 오름 (oreums.json)
   { key: '애월읍', x: 95, y: 105 },
   { key: '세화리', x: 275, y: 84 },
   { key: '종달리', x: 289, y: 96 },
@@ -139,26 +147,40 @@ export const toMin = hhmm => { const [h, m] = hhmm.split(':').map(Number); retur
 export const toHHMM = min => `${String(Math.floor(min / 60)).padStart(2, '0')}:${String(min % 60).padStart(2, '0')}`;
 
 // 오름 목록으로 하루 코스 시간표 만들기
-export function buildCourse(stops, { start = '15:00', transport = '렌터카', from = STAY } = {}) {
-  let t = toMin(start), here = from, travel = 0;
-  const items = stops.map(o => {
+// 실내는 머무는 시간(visit_minutes), 오름은 걷는 시간
+export const isIndoor = o => o?.visit_minutes != null;
+export const stayMin = o => isIndoor(o) ? o.visit_minutes : walkTotal(o);
+
+// 하루 시간표: am(비 오는 동안 갈 실내) → 비 그칠 때까지 쉬기 → pm(비 그친 뒤 갈 오름)
+export function buildDay(am, pm, { amStart = '10:00', pmStart = '15:00', transport = '렌터카', from = STAY } = {}) {
+  let t = toMin(am.length ? amStart : pmStart), here = from, travel = 0, gap = null;
+  const leg = o => {
     const pos = placeOf(o.location);
     const move = travelMin(roadKm(here, pos), transport);
     travel += move; t += move;
-    const arrive = t; t += walkTotal(o);
-    here = pos;
-    return { id: o.id, name: o.name, move, arrive: toHHMM(arrive), leave: toHHMM(t), walk: walkTotal(o), notice: o.notice };
-  });
-  return { stops: items, start, end: toHHMM(t), travel, transport, beforeSunset: t <= toMin(SUNSET) };
+    const arrive = t; t += stayMin(o); here = pos;
+    return { id: o.id, name: o.name, kind: isIndoor(o) ? 'indoor' : 'oreum', move, arrive: toHHMM(arrive), leave: toHHMM(t), walk: stayMin(o), notice: o.notice };
+  };
+  const stops = am.map(leg);
+  if (am.length && pm.length && t < toMin(pmStart)) { gap = { from: toHHMM(t), to: pmStart, min: toMin(pmStart) - t }; t = toMin(pmStart); }
+  stops.push(...pm.map(leg));
+  return { stops, start: am.length ? amStart : pmStart, end: toHHMM(t), travel, transport, amStart, pmStart, gap, beforeSunset: t <= toMin(SUNSET) };
+}
+
+// 오름 목록으로 하루 코스 시간표 만들기
+export function buildCourse(stops, { start = '15:00', transport = '렌터카', from = STAY } = {}) {
+  return buildDay([], stops, { pmStart: start, transport, from });
 }
 
 export function courseTags(course, oreums, month) {
   const season = seasonOf(month);
   const os = course.stops.map(s => oreums.find(o => o.id === s.id));
   const tags = [];
+  if (course.stops.some(s => s.kind === 'indoor')) tags.push({ t: '비 올 땐 실내', k: '' });
   if (course.beforeSunset) tags.push({ t: '해 지기 전 끝', k: '' });
-  if (course.stops.every(s => s.walk <= 40)) tags.push({ t: '짧은 산책', k: '' });
-  if (os.some(o => (o.best_seasons || []).some(x => x.startsWith(season)))) tags.push({ t: '지금 제철', k: 'hot' });
+  const walks = course.stops.filter(s => s.kind !== 'indoor');
+  if (walks.length && walks.every(s => s.walk <= 40)) tags.push({ t: '짧은 산책', k: '' });
+  if (os.some(o => (o?.best_seasons || []).some(x => x.startsWith(season)))) tags.push({ t: '지금 제철', k: 'hot' });
   if (course.stops.some(s => s.notice)) tags.push({ t: '주의할 점 있음', k: 'warn' });
   return tags;
 }
@@ -221,13 +243,48 @@ export function orderByNearest(oreums) {
 
 // ───────── S5 코스 상세 ─────────
 // 한 곳을 빼고 시간표를 다시 짠다
-export function removeStop(course, id, oreums) {
-  const stops = course.stops.filter(s => s.id !== id).map(s => oreums.find(o => o.id === s.id));
-  return buildCourse(stops, { start: course.start, transport: course.transport });
+export function removeStop(course, id, places) {
+  const left = course.stops.filter(s => s.id !== id).map(s => places.find(o => o.id === s.id));
+  return buildDay(left.filter(isIndoor), left.filter(o => !isIndoor(o)), { amStart: course.amStart, pmStart: course.pmStart, transport: course.transport });
 }
 
 // 함께 가는 사람에게 보낼 글
 export function shareText(course, dateIso) {
-  const lines = course.stops.map(s => `${s.arrive} ${s.name} (${s.walk}분 걷기)`);
+  const lines = course.stops.map(s => `${s.arrive} ${s.name} (${s.walk}분 ${s.kind === 'indoor' ? '둘러보기' : '걷기'})`);
   return [`[오늘, 제주] ${dateLabel(dateIso)} 일정`, `${course.start} 숙소 출발`, ...lines, `${course.end} 끝`].join('\n');
+}
+
+// ───────── 비 오는 오전 채우기 ─────────
+// 비 오는 동안 갈 실내 코스: 1~2곳, 비 그치기 전에 끝나는 것만, 겹치지 않게
+export function morningCourses(places, { start = '10:00', until = '15:00', transport = '렌터카', max = 3 } = {}) {
+  const sets = [];
+  places.forEach((a, i) => { sets.push([a]); places.slice(i + 1).forEach(b => sets.push(orderByNearest([a, b]))); });
+  const ok = sets.map(st => buildDay(st, [], { amStart: start, pmStart: until, transport }))
+    .filter(c => toMin(c.end) <= toMin(until))
+    .sort((x, y) => (y.stops.length - x.stops.length) || (x.travel - y.travel));
+  const used = new Set(), out = [];
+  for (const c of ok) {
+    if (c.stops.some(s => used.has(s.id))) continue;
+    c.stops.forEach(s => used.add(s.id)); out.push(c);
+    if (out.length === max) break;
+  }
+  return out;
+}
+
+// 비 오는 날 하루 코스: 오전 실내 + 비 그친 뒤 오름 (해 지기 전에 끝나는 것만)
+export function dayPlans(places, oreums, { amStart = '10:00', pmStart = '15:00', transport = '렌터카', month = 12, exclude = [], max = 3 } = {}) {
+  const ams = morningCourses(places, { start: amStart, until: pmStart, transport, max });
+  const pms = planBCourses(oreums, { start: pmStart, transport, month, exclude, max: 99 });
+  const used = new Set();
+  return ams.map(am => {
+    const amStops = am.stops.map(s => places.find(p => p.id === s.id));
+    const pick = pms
+      .filter(pm => !pm.stops.some(s => used.has(s.id)))
+      .map(pm => buildDay(amStops, pm.stops.map(s => oreums.find(o => o.id === s.id)), { amStart, pmStart, transport }))
+      .filter(d => d.beforeSunset)
+      .sort((a, b) => a.travel - b.travel)[0];
+    if (!pick) return am;                       // 오름까지 가기 어려우면 실내만
+    pick.stops.forEach(s => used.add(s.id));
+    return pick;
+  });
 }
