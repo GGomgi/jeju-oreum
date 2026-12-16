@@ -216,3 +216,16 @@ export function orderByNearest(oreums) {
   }
   return out;
 }
+
+// ───────── S5 코스 상세 ─────────
+// 한 곳을 빼고 시간표를 다시 짠다
+export function removeStop(course, id, oreums) {
+  const stops = course.stops.filter(s => s.id !== id).map(s => oreums.find(o => o.id === s.id));
+  return buildCourse(stops, { start: course.start, transport: course.transport });
+}
+
+// 함께 가는 사람에게 보낼 글
+export function shareText(course, dateIso) {
+  const lines = course.stops.map(s => `${s.arrive} ${s.name} (${s.walk}분 걷기)`);
+  return [`[오늘, 제주] ${dateLabel(dateIso)} 일정`, `${course.start} 숙소 출발`, ...lines, `${course.end} 끝`].join('\n');
+}

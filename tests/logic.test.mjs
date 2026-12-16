@@ -143,3 +143,23 @@ test('S4: 담은 오름을 가까운 차례로 잇는다', async () => {
   const pick = ['성산일출봉', '아부오름', '새별오름'].map(n => oreums.find(o => o.name === n));
   assert.deepEqual(L.orderByNearest(pick).map(o => o.name), ['새별오름', '아부오름', '성산일출봉']);
 });
+
+// ───────── S5 코스 상세 ─────────
+test('S5: 한 곳을 빼면 시간표가 다시 짜인다', async () => {
+  const oreums = await loadOreums();
+  const c = L.planBCourses(oreums)[0];
+  assert.equal(c.stops.length, 2);
+  const r = L.removeStop(c, c.stops[0].id, oreums);
+  assert.equal(r.stops.length, 1);
+  assert.equal(r.start, c.start);
+  assert.ok(L.toMin(r.end) < L.toMin(c.end) || r.stops[0].move > c.stops[1].move);
+});
+
+test('S5: 공유 글에 날짜·시간·장소가 들어간다', async () => {
+  const oreums = await loadOreums();
+  const c = L.buildCourse([oreums.find(o => o.name === '새별오름')], { start: '15:00' });
+  const t = L.shareText(c, '2026-12-17');
+  assert.match(t, /12월 17일 \(목\)/);
+  assert.match(t, /15:00 숙소 출발/);
+  assert.match(t, /새별오름/);
+});

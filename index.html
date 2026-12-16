@@ -127,6 +127,22 @@
   .pickbar .btn { width: auto; padding: 10px 14px; font-size: 14px; margin: 0 0 0 auto; }
   .listrow.picked { box-shadow: inset 0 0 0 2px var(--orange); }
 
+  /* S5 코스 상세 */
+  .tl { list-style: none; margin: 0 0 12px; padding: 0; }
+  .tl li { position: relative; padding: 0 0 14px 26px; }
+  .tl li::before { content: ''; position: absolute; left: 7px; top: 18px; bottom: -2px; width: 2px; background: var(--line); }
+  .tl li:last-child::before { display: none; }
+  .tl .dot { position: absolute; left: 0; top: 3px; width: 16px; height: 16px; border-radius: 50%; background: var(--sea); border: 3px solid var(--sea-soft); }
+  .tl .dot.home { background: #2f7de1; }
+  .tl .stop { background: var(--white); border-radius: 14px; padding: 10px 12px; }
+  .tl .stop .hd { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; }
+  .tl .move { font-size: 12px; color: var(--ink-2); margin: 0 0 6px; }
+  .x { border: none; background: none; color: var(--ink-2); font-size: 12.5px; cursor: pointer; text-decoration: underline; padding: 0; }
+  .done { text-align: center; padding: 8px 0 14px; }
+  .done b { display: block; font-size: 19px; margin-top: 6px; }
+  .two { display: flex; gap: 8px; margin-top: 8px; }
+  .two .btn { margin: 0; }
+
   /* 하단 탭 */
   .tabbar { flex: none; display: grid; grid-template-columns: repeat(4, 1fr); background: var(--white); border-top: 1px solid var(--line); padding: 6px 0 18px; }
   .tabbar[hidden] { display: none; }
@@ -410,6 +426,42 @@ const VIEWS = {
     },
   },
 
+  detail: {
+    html: () => {
+      const c = state.course;
+      if (!c) return VIEWS.soon.html();
+      const isFixed = state.fixed === c;
+      const back = isFixed ? 'today' : (state.picks.length && !planB().includes(c) ? 'map' : 'planb');
+      const stops = c.stops.map(x => { const o = oreumById(x.id); return `
+        <li><span class="dot"></span>
+          <p class="move">${c.transport === '버스' ? '🚌' : '🚗'} ${x.move}분 이동</p>
+          <div class="stop">
+            <div class="hd"><b>${x.arrive} ${esc(x.name)}</b><span class="small">${x.leave}까지</span></div>
+            <div class="small">🚶 ${esc(o?.walking_time)}</div>
+            ${x.notice ? `<div class="small" style="color:var(--warn);margin-top:4px">⚠️ ${esc(x.notice)}</div>` : ''}
+            ${!isFixed && c.stops.length > 1 ? `<button class="x" data-act="remove-stop" data-id="${x.id}">이 곳 빼기</button>` : ''}
+          </div></li>`; }).join('');
+      return `
+        <div class="top"><button class="back" data-tab="${back}" aria-label="뒤로">‹</button><h1>오늘은 이렇게 가요</h1></div>
+        ${isFixed ? `<div class="done">${gyul(64)}<b>정했어요!</b><span class="small">오늘 탭 맨 위에 둘게요.</span></div>`
+                  : say(`${L.hourLabel(c.start)}에 숙소에서 나가면 ${L.hourLabel(c.end)}에 끝나요.`)}
+        <ol class="tl">
+          <li><span class="dot home"></span><div class="stop"><b>${c.start} 숙소 출발</b></div></li>
+          ${stops}
+        </ol>
+        <div class="card small">
+          ${c.beforeSunset ? `🌅 해 지는 ${L.hourLabel(L.SUNSET)} 전에 끝나요.` : `<span style="color:var(--warn)">🌅 해 지는 ${L.hourLabel(L.SUNSET)}보다 늦게 끝나요. 한 곳을 빼 보세요.</span>`}<br>
+          🍜 근처 식당·대기 시간은 준비 중이에요.<br>
+          <span style="opacity:.8">이동 시간은 개략 지도로 어림한 값이에요.</span>
+        </div>
+        ${isFixed ? `
+          <button class="btn main" data-act="navigate">첫 장소로 길찾기</button>
+          <div class="two"><button class="btn line" data-act="share">일행에게 보내기</button><button class="btn ghost" data-act="unfix">다시 고르기</button></div>`
+        : `<button class="btn main" data-act="fix">오늘 일정으로 정하기</button>
+           <button class="btn ghost" data-tab="${back}">다른 코스 보기</button>`}`;
+    },
+  },
+
   soon: {
     html: () => `
       <div class="top"><h1>준비 중이에요</h1></div>
@@ -456,6 +508,15 @@ const ACTS = {
   'open-course': d => go('detail', { course: planB()[Number(d.i)] }),
   'pick': d => { const id = Number(d.id); const had = state.picks.includes(id); state.picks = L.togglePick(state.picks, id); render(); toast(had ? '코스에서 뺐어요.' : '코스에 담았어요.'); },
   'toggle-list': () => { state.listView = !state.listView; render(); },
+  'remove-stop': d => { state.course = L.removeStop(state.course, Number(d.id), state.oreums); render(); toast('뺐어요. 시간표를 다시 짰어요.'); },
+  'fix': () => { state.fixed = state.course; render(); $screen.scrollTop = 0; },
+  'unfix': () => { state.fixed = null; go('planb'); },
+  'navigate': () => toast(`${L.josa(state.fixed.stops[0].name, '으로', '로')} 길찾기를 열어요. (시연: 지도 앱 연결은 다음에)`),
+  'share': async () => {
+    const text = L.shareText(state.fixed, TODAY);
+    try { await navigator.clipboard.writeText(text); toast('일정을 복사했어요. 메신저에 붙여 넣으세요.'); }
+    catch { toast('복사가 안 돼요. 화면을 캡처해 보내 주세요.'); }
+  },
   'make-course': () => {
     const stops = L.orderByNearest(state.picks.map(oreumById));
     go('detail', { course: L.buildCourse(stops, { start: planStart(), transport: state.trip.transport || '렌터카' }) });
