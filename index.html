@@ -73,6 +73,28 @@
   .steps i { width: 26px; height: 5px; border-radius: 3px; background: var(--line); }
   .steps i.on { background: var(--sea); }
 
+  /* S2 오늘 탭 */
+  .date { color: var(--ink-2); font-size: 13.5px; margin: -10px 0 14px; }
+  .banner { background: var(--orange); color: #fff; border-radius: 20px; padding: 16px; margin-bottom: 12px; }
+  .banner .t { display: flex; align-items: center; gap: 10px; }
+  .banner b { font-size: 19px; display: block; }
+  .banner p { margin: 2px 0 12px; font-size: 14px; opacity: .95; }
+  .banner .btn { background: #fff; color: var(--orange); }
+  .wx { display: flex; gap: 12px; align-items: center; }
+  .wx .ic { font-size: 34px; }
+  .wx b { display: block; font-size: 15px; }
+  .plan { display: flex; gap: 12px; align-items: center; }
+  .plan .time { font-weight: 700; color: var(--sea); min-width: 46px; }
+  .plan.dim { opacity: .55; }
+  .plan .note { font-size: 12.5px; color: var(--ink-2); }
+  .mini { border: none; background: var(--sea-soft); color: var(--sea); font-weight: 700; font-size: 13px; border-radius: 10px; padding: 7px 10px; cursor: pointer; white-space: nowrap; }
+  .pinned { border: 2px solid var(--sea); }
+  .sec { font-size: 13px; font-weight: 700; color: var(--ink-2); margin: 18px 0 8px; }
+  .row { display: flex; gap: 12px; align-items: center; width: 100%; border: none; background: var(--white); border-radius: 16px; padding: 12px 14px; margin-bottom: 8px; text-align: left; cursor: pointer; }
+  .row b { display: block; font-size: 15px; }
+  .row .go { margin-left: auto; color: var(--ink-2); }
+  .loading { text-align: center; color: var(--ink-2); padding: 60px 0; }
+
   /* 하단 탭 */
   .tabbar { flex: none; display: grid; grid-template-columns: repeat(4, 1fr); background: var(--white); border-top: 1px solid var(--line); padding: 6px 0 18px; }
   .tabbar[hidden] { display: none; }
@@ -137,7 +159,25 @@ const state = {
   step: 0,
   trip: { lang: L.defaultLang(navigator.language), start: '2026-12-16', end: '2026-12-19', transport: '', companion: '', notify: null },
   errors: [],
+  weather: L.WEATHER.rain,
+  oreums: null,           // oreums.json
+  loadError: '',
+  movedOriginal: false,   // 원래 일정을 오후로 옮겼나
+  fixed: null,            // 오늘 일정으로 정한 코스
 };
+const ORIGINAL = { id: 2, time: '10:00' };   // 원래 일정: 새별오름 10시 (스토리의 '해안 산책' 대신 데이터에 있는 오름)
+
+async function loadOreums() {
+  try {
+    const r = await fetch('oreums.json');
+    if (!r.ok) throw new Error(r.status);
+    state.oreums = await r.json();
+  } catch (e) {
+    state.loadError = '오름 정보를 못 불러왔어요. 로컬 서버(http://127.0.0.1)나 GitHub Pages 주소로 열어 주세요.';
+  }
+  render();
+}
+const oreumById = id => state.oreums?.find(o => o.id === id);
 
 const $screen = document.getElementById('screen');
 const $tabbar = document.getElementById('tabbar');
@@ -232,6 +272,39 @@ const VIEWS = {
       <button class="btn main" data-act="to-today">오늘 보러 가기</button>`,
   },
 
+  today: {
+    html: () => {
+      if (!state.oreums) return `<div class="loading">${state.loadError ? esc(state.loadError) : '오름 정보를 불러오는 중이에요…'}</div>`;
+      const w = state.weather, banner = L.todayBanner(w), line = L.weatherLine(w);
+      const orig = oreumById(ORIGINAL.id);
+      const clash = L.clashesWithRain(ORIGINAL.time, w) && !state.movedOriginal;
+      const month = new Date(TODAY).getMonth() + 1;
+      return `
+        <div class="top"><h1>오늘의 제주</h1></div>
+        <div class="date">${L.dateLabel(TODAY)} · 여행 ${L.tripDay(state.trip.start, TODAY)}일째</div>
+        ${state.fixed ? `
+          <button class="row pinned" data-act="open-fixed">📌 <span><b>오늘 일정이에요</b><span class="small">${esc(state.fixed.stops.map(x => x.name).join(' → '))}</span></span><span class="go">›</span></button>` : ''}
+        ${banner && !state.fixed ? `
+          <section class="banner" aria-label="플랜 B">
+            <div class="t"><span style="font-size:32px">🌧️</span><div><b>${esc(banner.title)}</b></div></div>
+            <p>${esc(banner.text)}</p>
+            <button class="btn" data-act="to-planb">☔ 플랜 B 보기</button>
+          </section>` : ''}
+        <section class="card wx"><span class="ic">${w.icon}</span><div><b>${esc(line.main)}</b><span class="small">${esc(line.after)}</span></div></section>
+        <div class="sec">원래 일정</div>
+        <section class="card plan ${clash ? 'dim' : ''}">
+          <span class="time">${state.movedOriginal ? '15:30' : ORIGINAL.time}</span>
+          <div style="flex:1"><b>${clash ? '☔ ' : ''}${esc(orig?.name)}</b>
+            <div class="note">${clash ? '비 때문에 오후로 미루는 게 좋아요.' : state.movedOriginal ? '비 그친 뒤로 옮겼어요.' : esc(orig?.walking_time)}</div></div>
+          ${clash ? '<button class="mini" data-act="move-original">오후로 옮기기</button>' : ''}
+        </section>
+        ${w.kind === 'clear' ? `
+          <div class="sec">오늘 갈 만한 오름</div>
+          ${L.seasonalPicks(state.oreums, month).slice(0, 3).map(o => `
+            <button class="row" data-tab="map"><span style="font-size:22px">⛰️</span><span><b>${esc(o.name)}</b><span class="small">${esc(o.walking_time)}</span></span><span class="go">›</span></button>`).join('')}` : ''}`;
+    },
+  },
+
   soon: {
     html: () => `
       <div class="top"><h1>준비 중이에요</h1></div>
@@ -249,7 +322,8 @@ document.addEventListener('click', e => {
   else if (d.transport) { state.trip.transport = d.transport; render(); }
   else if (d.companion) { state.trip.companion = d.companion; render(); }
   else if (d.tab) go(d.tab);
-  else if (d.demo === 'reset') { state.trip.transport = ''; state.trip.companion = ''; state.trip.notify = null; go('hello', { errors: [] }); }
+  else if (d.demo === 'rain' || d.demo === 'clear') { state.weather = L.WEATHER[d.demo]; render(); }
+  else if (d.demo === 'reset') { state.trip.transport = ''; state.trip.companion = ''; state.trip.notify = null; go('hello', { errors: [], movedOriginal: false, fixed: null, weather: L.WEATHER.rain }); }
   else if (d.act) ACTS[d.act]?.(d);
 });
 
@@ -264,14 +338,21 @@ const ACTS = {
   'notify-yes': () => { state.trip.notify = true; go('ready'); },
   'notify-no': () => { state.trip.notify = false; go('ready'); },
   'to-today': () => go('today'),
+  'to-planb': () => go('planb'),
+  'move-original': () => { state.movedOriginal = true; render(); toast('원래 일정을 오후 3시 30분으로 옮겼어요.'); },
+  'open-fixed': () => go('detail', { course: state.fixed }),
 };
 
 // ───────── 시연용 조작판 ─────────
 function renderDemo() {
-  document.getElementById('demoWeather').innerHTML = `<h2>지금 화면</h2>${esc(state.screen)} · 여행 ${L.tripDay(state.trip.start, TODAY) ?? '-'}일째`;
+  document.getElementById('demoWeather').innerHTML = `<h2>날씨 바꾸기</h2>
+    <button data-demo="rain" class="${state.weather.kind === 'rain' ? 'on' : ''}">🌧️ 비 (오전 9시~오후 3시)</button>
+    <button data-demo="clear" class="${state.weather.kind === 'clear' ? 'on' : ''}">☀️ 맑음</button>
+    <p class="small" style="margin:8px 0 0">지금 화면: ${esc(state.screen)}</p>`;
 }
 
 render();
+loadOreums();
 </script>
 </body>
 </html>
