@@ -122,13 +122,39 @@
   .gcard dd { margin: 0; }
   .gcard dd b { color: var(--text-primary); }
   footer { margin-top: 28px; font-size: 12.5px; color: var(--text-secondary); }
+  .head-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+  .pdf-btn { border: 0; border-radius: 10px; padding: 10px 18px; font: inherit; font-size: 14px; font-weight: 700; background: var(--accent); color: var(--surface-1); cursor: pointer; }
+  .pdf-btn:hover { opacity: 0.88; }
+
+  /* 인쇄 · PDF 저장: A4, 버튼 숨김, 그래프·카드가 페이지 중간에서 잘리지 않게 */
+  @page { size: A4; margin: 12mm; }
+  @media print {
+    .viz-root, :root[data-theme="dark"] .viz-root {
+      color-scheme: light;
+      --page: #ffffff; --surface-1: #ffffff; --text-primary: #191919; --text-secondary: #555555;
+      --grid: #dddddd; --accent: #0a5a63;
+      --series-1: #257de0; --series-2: #f47230; --series-3: #00b894; --series-4: #f2a600;
+    }
+    * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .no-print, #tip { display: none !important; }
+    .viz-root { min-height: 0; }
+    .wrap { max-width: none; padding: 0; }
+    section.q, .ins, .gcard, .kpi { border: 1px solid #e3e3e3; }
+    .kpis, .share, .legend, .ins, .gcard, .analysis, .themes > li, .chart, .donut-wrap,
+    section.q:not(#q11) { break-inside: avoid; page-break-inside: avoid; }
+    .q h2, .insights > h2, .groups > h2, .theme-head { break-after: avoid; page-break-after: avoid; }
+    details { display: none; }
+  }
 </style>
 </head>
 <body>
 <div class="viz-root">
 <div class="wrap">
   <header>
-    <h1>🍊 제주 여행자 설문조사 결과</h1>
+    <div class="head-row">
+      <h1>🍊 제주 여행자 설문조사 결과</h1>
+      <button type="button" class="pdf-btn no-print" onclick="window.print()">PDF로 저장</button>
+    </div>
     <p>자료: docs/설문결과.xlsx · 응답 50명 · 문항 11개</p>
   </header>
 
