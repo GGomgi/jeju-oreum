@@ -7,12 +7,12 @@
 <style>
   :root {
     --bg: #f7f5f0; --surface: #ffffff; --ink: #1f2328; --ink-2: #5b6470; --line: #c9c4ba;
-    --accent: #e8711c; --accent-soft: #fdeedf; --sea: #0f7c86; --sea-soft: #e2f2f3;
+    --accent: #e8711c; --accent-soft: #fdeedf; --sea: #0f7c86; --sea-soft: #e2f2f3; --risk: #d23b3b; --risk-soft: #fdecec;
   }
   @media (prefers-color-scheme: dark) {
     :root {
       --bg: #17191c; --surface: #22262b; --ink: #eceff2; --ink-2: #a3acb7; --line: #4a515a;
-      --accent: #f2893a; --accent-soft: #3a2a1c; --sea: #3fb3bd; --sea-soft: #1b3336;
+      --accent: #f2893a; --accent-soft: #3a2a1c; --sea: #3fb3bd; --sea-soft: #1b3336; --risk: #ff6b6b; --risk-soft: #3a1f22;
     }
   }
   * { box-sizing: border-box; }
@@ -135,6 +135,45 @@
   .pc li { margin: 3px 0; }
   .rec { margin-top: 14px; background: var(--accent-soft); border-radius: 12px; padding: 12px 16px; font-size: 14px; }
   @media (max-width: 760px) { .pc { grid-template-columns: 1fr; } }
+  /* 이용 흐름도 */
+  .uf { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 20px 18px 18px; margin-bottom: 36px; }
+  .uf .badge { background: var(--sea); color: #fff; }
+  .uf-legend { display: flex; flex-wrap: wrap; gap: 16px; font-size: 12.5px; color: var(--ink-2); margin: 0 0 8px; }
+  .uf-legend i { display: inline-block; width: 22px; height: 14px; vertical-align: -2px; margin-right: 5px; border-radius: 4px; }
+  .uflow { width: 100%; max-width: 1000px; height: auto; display: block; margin: 0 auto; }
+  .uflow text { font-family: inherit; text-anchor: middle; dominant-baseline: middle; }
+  .uflow .scr rect { fill: var(--surface); stroke: var(--sea); stroke-width: 2; }
+  .uflow .scr .bar { fill: var(--sea); stroke: none; }
+  .uflow .scr.risk rect { stroke: var(--risk); stroke-width: 2.5; }
+  .uflow .scr.risk .bar { fill: var(--risk); }
+  .uflow .st { font-size: 15px; font-weight: 700; fill: var(--ink); }
+  .uflow .ss { font-size: 12.5px; fill: var(--ink-2); }
+  .uflow .dec path { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 2; }
+  .uflow .dt { font-size: 14px; font-weight: 700; fill: var(--ink); }
+  .uflow .pill rect { fill: var(--ink); }
+  .uflow .pill .pt { fill: var(--bg); font-size: 13.5px; }
+  .uflow .pill.end rect { fill: var(--sea); }
+  .uflow .pill.end .pt { fill: #fff; }
+  .uflow .ar { fill: none; stroke: var(--ink-2); stroke-width: 1.8; }
+  .uflow .ar.back { stroke-dasharray: 5 4; }
+  .uflow .ahp { fill: var(--ink-2); }
+  .uflow .al { font-size: 12px; fill: var(--ink-2); font-weight: 700; }
+  .uflow .rk { fill: var(--risk); }
+  .uflow .rkt { fill: #fff; font-size: 12px; font-weight: 700; }
+  .uflow .co rect { fill: var(--risk-soft); stroke: var(--risk); stroke-width: 1.5; }
+  .uflow .co text { text-anchor: start; }
+  .uflow .co .rkt { text-anchor: middle; }
+  .uflow .ct { font-size: 13.5px; font-weight: 700; fill: var(--risk); }
+  .uflow .cs { font-size: 12px; fill: var(--ink); }
+  .uflow .lk { stroke: var(--risk); stroke-width: 1.5; stroke-dasharray: 3 3; }
+  .uflow .walker { fill: var(--accent); stroke: #fff; stroke-width: 2; }
+  .uflow .scr.risk rect { animation: riskglow 2.4s ease-in-out infinite; }
+  @keyframes riskglow { 50% { stroke-width: 4; } }
+  .uf-sum { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 14px; font-size: 13px; }
+  .uf-sum div { background: var(--bg); border-radius: 10px; padding: 10px 12px; }
+  .uf-sum h3 { margin: 0 0 4px; font-size: 14px; }
+  .uf-sum .r { color: var(--risk); }
+  @media (max-width: 900px) { .uf-sum { grid-template-columns: 1fr; } }
   /* 최종안: A안 탭 + B안 지도 */
   .final { background: var(--surface); border: 2px solid var(--accent); border-radius: 18px; padding: 20px 18px 18px; margin-bottom: 36px; }
   .final .badge { background: var(--accent); color: #fff; }
@@ -292,6 +331,73 @@
     <div><h3>A안에서 가져온 것</h3><ul><li>하단 탭 4개, 앱을 열면 '오늘'</li><li>'함께' 탭의 정산 (지도에 억지로 넣지 않음)</li><li>기능이 늘면 탭 안에 추가</li></ul></div>
     <div><h3>B안에서 가져온 것</h3><ul><li>'주변' 탭 = 지도 한 화면</li><li>추천·대기·플랜 B를 핀 레이어로 겹쳐 보기</li><li>비 예보에 스스로 반응하는 화면</li></ul></div>
     <div><h3>남은 단점</h3><ul><li>데이터가 약한 곳에서는 '주변' 지도가 늦게 뜸 → 목록 보기를 함께 둘 것</li><li>핀이 많아지면 복잡 → 레이어 3개까지만 기본으로</li></ul></div>
+  </div>
+  </section>
+
+  <section class="uf" id="userflow">
+  <div class="ptitle"><span class="badge">이용 흐름</span><b>지민 · 여행 둘째 날 아침, 비가 오는 상황</b><span class="shape">앱을 열고 오늘 일정을 정할 때까지</span></div>
+  <div class="uf-legend">
+    <span><i style="border:2px solid var(--sea)"></i>화면</span>
+    <span><i style="background:var(--accent-soft);border:2px solid var(--accent);transform:rotate(45deg) scale(.75)"></i>선택 지점</span>
+    <span><i style="border:2.5px solid var(--risk)"></i><b class="r" style="color:var(--risk)">헤맬 만한 지점</b> (빨간 번호 · 오른쪽 상자에 이유와 해결)</span>
+    <span><i style="border-top:2px dashed var(--ink-2);height:0;border-radius:0"></i>되돌아가는 길</span>
+  </div>
+<svg class="uflow" viewBox="0 0 1000 1270" role="img" aria-label="지민이 비 오는 둘째 날 아침 앱을 열어 오늘 일정을 정하기까지의 흐름도. 화면 7개, 선택 지점 4개, 헤맬 만한 지점 5곳"><defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 Z" class="ahp"/></marker></defs><g class="pill"><rect x="290.0" y="21.0" width="420" height="58" rx="29.0"/><text class="pt" x="500" y="41">📱 여행 둘째 날 아침 8시 · 숙소</text><text class="pt" x="500" y="59">창밖에 비가 온다. 오늘은 해안 산책 예정이었다</text></g>
+<path class="ar " d="M500,79 V108" marker-end="url(#ah)"/>
+<g class="scr"><rect x="360.0" y="111.0" width="280" height="78" rx="12"/><rect class="bar" x="360.0" y="111.0" width="6" height="78" rx="3"/><text class="st" x="500" y="136">🔔 잠금화면 알림</text><text class="ss" x="500" y="158">오후 3시까지 비 · 실내 플랜 B 3개 준비됐어요</text></g>
+<path class="ar " d="M500,189 V214" marker-end="url(#ah)"/>
+<g class="dec"><path d="M500,217.0 L625.0,265 L500,313.0 L375.0,265 Z"/><text class="dt" x="500" y="265">알림을 눌렀나?</text></g>
+<g class="scr"><rect x="55.0" y="233.0" width="250" height="64" rx="12"/><rect class="bar" x="55.0" y="233.0" width="6" height="64" rx="3"/><text class="st" x="180" y="251">앱을 직접 열기</text><text class="ss" x="180" y="273">알림을 못 봤거나 지웠다</text></g>
+<path class="ar " d="M375,265 H307" marker-end="url(#ah)"/>
+<text class="al" x="340" y="255">아니오</text>
+<path class="ar " d="M180,297 V390 H358" marker-end="url(#ah)"/>
+<path class="ar " d="M500,313 V348" marker-end="url(#ah)"/>
+<text class="al" x="516" y="332">예</text>
+<g class="scr risk"><rect x="350.0" y="348.0" width="300" height="84" rx="12"/><rect class="bar" x="350.0" y="348.0" width="6" height="84" rx="3"/><text class="st" x="500" y="376">☀️ 오늘 탭 (홈)</text><text class="ss" x="500" y="398">날씨 카드: 9~15시 비, 바람 약함</text><text class="ss" x="500" y="415">원래 일정에 ☔ · 맨 위에 플랜 B 배너</text><circle class="rk" cx="646.0" cy="352.0" r="13"/><text class="rkt" x="646.0" y="353.0">①</text></g>
+<g class="co" data-n="①"><rect x="682.0" y="356.0" width="300" height="68" rx="10"/><circle class="rk" cx="700.0" cy="373.0" r="11"/><text class="rkt" x="700.0" y="374.0">①</text><text class="ct" x="718.0" y="374.0">원래 일정이 그대로 보여 망설임</text><text class="cs" x="696.0" y="396.0">&#x27;그냥 갈까?&#x27; 하며 플랜 B 배너를 지나침</text><text class="cs" x="696.0" y="413.0">→ 배너는 맨 위에 크게, 원래 일정은 흐리게</text></g>
+<line class="lk" x1="650" y1="390" x2="682" y2="390"/>
+<path class="ar " d="M500,432 V462" marker-end="url(#ah)"/>
+<g class="dec"><path d="M500,462.0 L625.0,510 L500,558.0 L375.0,510 Z"/><text class="dt" x="500" y="510">플랜 B를 볼까?</text></g>
+<g class="scr"><rect x="55.0" y="473.0" width="250" height="74" rx="12"/><rect class="bar" x="55.0" y="473.0" width="6" height="74" rx="3"/><text class="st" x="180" y="496">원래 일정 유지</text><text class="ss" x="180" y="518">비 그치는 시간(15시) 확인</text><text class="ss" x="180" y="535">오전이 통째로 비어 버림</text></g>
+<path class="ar " d="M375,510 H307" marker-end="url(#ah)"/>
+<text class="al" x="340" y="500">아니오</text>
+<path class="ar back" d="M180,547 C180,600 330,600 440,545" marker-end="url(#ah)"/><text class="al" x="240" y="598">오전을 채우려고 다시</text>
+<path class="ar " d="M500,558 V590" marker-end="url(#ah)"/>
+<text class="al" x="516" y="576">예</text>
+<g class="scr risk"><rect x="350.0" y="590.0" width="300" height="80" rx="12"/><rect class="bar" x="350.0" y="590.0" width="6" height="80" rx="3"/><text class="st" x="500" y="616">☔ 플랜 B 코스 3개</text><text class="ss" x="500" y="638">① 실내 미술관 + 카페  ② 전시 + 맛집</text><text class="ss" x="500" y="655">③ 동문시장 + 카페 · 코스마다 이동 시간·대기</text><circle class="rk" cx="646.0" cy="594.0" r="13"/><text class="rkt" x="646.0" y="595.0">②</text></g>
+<g class="co" data-n="②"><rect x="682.0" y="596.0" width="300" height="68" rx="10"/><circle class="rk" cx="700.0" cy="613.0" r="11"/><text class="rkt" x="700.0" y="614.0">②</text><text class="ct" x="718.0" y="614.0">코스 3개의 차이를 모르겠음</text><text class="cs" x="696.0" y="636.0">무엇을 기준으로 골라야 할지 헤맴</text><text class="cs" x="696.0" y="653.0">→ &#x27;처음 가는 곳&#x27;·&#x27;대기 짧음&#x27; 태그로 비교</text></g>
+<line class="lk" x1="650" y1="630" x2="682" y2="630"/>
+<path class="ar " d="M500,670 V702" marker-end="url(#ah)"/>
+<g class="dec"><path d="M500,702.0 L625.0,750 L500,798.0 L375.0,750 Z"/><text class="dt" x="500" y="741">마음에 드는</text><text class="dt" x="500" y="759">코스가 있나?</text></g>
+<g class="scr risk"><rect x="55.0" y="713.0" width="250" height="74" rx="12"/><rect class="bar" x="55.0" y="713.0" width="6" height="74" rx="3"/><text class="st" x="180" y="736">📍 주변 탭 지도</text><text class="ss" x="180" y="758">실내 핀만 먼저 표시</text><text class="ss" x="180" y="775">장소 2~3개를 직접 담기</text><circle class="rk" cx="301.0" cy="717.0" r="13"/><text class="rkt" x="301.0" y="718.0">③</text></g>
+<path class="ar " d="M375,750 H307" marker-end="url(#ah)"/>
+<text class="al" x="340" y="740">아니오</text>
+<g class="co" data-n="③"><rect x="682.0" y="716.0" width="300" height="68" rx="10"/><circle class="rk" cx="700.0" cy="733.0" r="11"/><text class="rkt" x="700.0" y="734.0">③</text><text class="ct" x="718.0" y="734.0">(왼쪽 주변 지도) 핀이 너무 많음</text><text class="cs" x="696.0" y="756.0">추천·대기·실내 핀이 한꺼번에 떠서 복잡</text><text class="cs" x="696.0" y="773.0">→ 비 올 땐 &#x27;실내&#x27; 레이어만 켠 채로 열기</text></g>
+<path class="ar " d="M180,787 V880 H348" marker-end="url(#ah)"/>
+<text class="al" x="275" y="866">담은 장소로 코스 만들기</text>
+<path class="ar " d="M500,798 V838" marker-end="url(#ah)"/>
+<text class="al" x="516" y="820">예</text>
+<g class="scr risk"><rect x="350.0" y="840.0" width="300" height="80" rx="12"/><rect class="bar" x="350.0" y="840.0" width="6" height="80" rx="3"/><text class="st" x="500" y="866">📋 코스 상세</text><text class="ss" x="500" y="888">실내 미술관 → 점심 식당 → 카페</text><text class="ss" x="500" y="905">점심 식당 &#x27;대기 50분 · 혼잡&#x27;</text><circle class="rk" cx="646.0" cy="844.0" r="13"/><text class="rkt" x="646.0" y="845.0">④</text></g>
+<g class="co" data-n="④"><rect x="682.0" y="846.0" width="300" height="68" rx="10"/><circle class="rk" cx="700.0" cy="863.0" r="11"/><text class="rkt" x="700.0" y="864.0">④</text><text class="ct" x="718.0" y="864.0">대기 50분이 &#x27;지금&#x27; 기준인지 헷갈림</text><text class="cs" x="696.0" y="886.0">지금 50분이면 12시엔 어떨지 모름</text><text class="cs" x="696.0" y="903.0">→ &#x27;12시 도착 시 예상 대기&#x27;로 표시</text></g>
+<line class="lk" x1="650" y1="880" x2="682" y2="880"/>
+<path class="ar " d="M500,920 V952" marker-end="url(#ah)"/>
+<g class="dec"><path d="M500,952.0 L625.0,1000 L500,1048.0 L375.0,1000 Z"/><text class="dt" x="500" y="991">점심 식당</text><text class="dt" x="500" y="1009">바꿀까?</text></g>
+<g class="scr"><rect x="55.0" y="963.0" width="250" height="74" rx="12"/><rect class="bar" x="55.0" y="963.0" width="6" height="74" rx="3"/><text class="st" x="180" y="986">🍜 근처 덜 붐비는 식당</text><text class="ss" x="180" y="1008">도착 시 예상 대기 10분</text><text class="ss" x="180" y="1025">한 번 눌러 코스에 바꿔 넣기</text></g>
+<path class="ar " d="M375,1000 H307" marker-end="url(#ah)"/>
+<text class="al" x="350" y="990">예</text>
+<path class="ar " d="M180,1037 V1120 H348" marker-end="url(#ah)"/>
+<path class="ar " d="M500,1048 V1080" marker-end="url(#ah)"/>
+<text class="al" x="526" y="1066">아니오</text>
+<g class="scr risk"><rect x="350.0" y="1085.0" width="300" height="70" rx="12"/><rect class="bar" x="350.0" y="1085.0" width="6" height="70" rx="3"/><text class="st" x="500" y="1106">✅ 오늘 일정으로 정하기</text><text class="ss" x="500" y="1128">동행에게 공유 → 함께 정할 수 있음</text><circle class="rk" cx="646.0" cy="1089.0" r="13"/><text class="rkt" x="646.0" y="1090.0">⑤</text></g>
+<g class="co" data-n="⑤"><rect x="682.0" y="1086.0" width="300" height="68" rx="10"/><circle class="rk" cx="700.0" cy="1103.0" r="11"/><text class="rkt" x="700.0" y="1104.0">⑤</text><text class="ct" x="718.0" y="1104.0">정한 뒤 어디서 다시 보는지 모름</text><text class="cs" x="696.0" y="1126.0">확정 뒤 화면이 바뀌어 일정이 사라진 느낌</text><text class="cs" x="696.0" y="1143.0">→ 오늘 탭 맨 위에 고정 + &#x27;정했어요&#x27; 확인 메시지</text></g>
+<line class="lk" x1="650" y1="1120" x2="682" y2="1120"/>
+<path class="ar " d="M500,1155 V1190" marker-end="url(#ah)"/>
+<g class="pill end"><rect x="220.0" y="1192.0" width="560" height="60" rx="30.0"/><text class="pt" x="500" y="1213">🏁 오늘 탭 맨 위에 일정 고정 · 첫 장소 길찾기 시작</text><text class="pt" x="500" y="1231">가장 짧은 길: 알림 → 플랜 B → 코스 고르기 → 정하기 (탭 4번, 약 1분)</text></g>
+<circle class="walker" r="7"><animateMotion dur="9s" repeatCount="indefinite" path="M500,50 V1222"/></circle></svg>
+  <div class="uf-sum">
+    <div><h3>가장 짧은 길</h3>알림 → 플랜 B 코스 → 코스 고르기 → 오늘 일정으로 정하기. 화면 3개, 탭 4번이면 끝납니다.</div>
+    <div><h3 class="r">가장 위험한 곳: ①</h3>비가 와도 원래 일정이 그대로 보이면 플랜 B를 지나치고 '원래 일정 유지'로 빠져 오전을 버리게 됩니다. 비 예보 땐 오늘 탭 맨 위를 플랜 B가 차지해야 합니다.</div>
+    <div><h3>메뉴 구조와의 연결</h3>오늘 탭(①) → 플랜 B 코스(②) → 필요하면 주변 탭 지도(③) → 다시 오늘 탭에 고정(⑤). 최종안의 '오늘 ↔ 주변' 연결이 이 흐름의 중심입니다.</div>
   </div>
   </section>
 
