@@ -18,7 +18,7 @@
   * { box-sizing: border-box; }
   body { margin: 0; background: var(--bg); color: var(--ink);
     font-family: "Malgun Gothic", "Apple SD Gothic Neo", system-ui, sans-serif; line-height: 1.5; }
-  main { max-width: 1120px; margin: 0 auto; padding: 32px 20px 48px; }
+  main { max-width: 1480px; margin: 0 auto; padding: 32px 20px 48px; }
   h1 { font-size: 24px; margin: 0 0 4px; }
   .sub { color: var(--ink-2); margin: 0 0 20px; font-size: 14px; }
   .legend { display: flex; gap: 18px; flex-wrap: wrap; font-size: 13px; color: var(--ink-2); margin-bottom: 24px; }
@@ -75,12 +75,73 @@
     .tabs, .steps { grid-template-columns: 1fr 1fr; }
     .bar { display: none; }
   }
+  /* 두 안 나란히 */
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; align-items: start; }
+  .panel { background: color-mix(in srgb, var(--surface) 55%, transparent); border: 1px solid var(--line); border-radius: 16px; padding: 18px 16px 16px; min-width: 0; }
+  .ptitle { display: flex; align-items: center; gap: 8px; margin-bottom: 16px; flex-wrap: wrap; }
+  .ptitle b { font-size: 18px; }
+  .badge { background: var(--ink); color: var(--bg); font-weight: 700; font-size: 13px; border-radius: 6px; padding: 2px 8px; }
+  .shape { margin-left: auto; font-size: 12px; color: var(--ink-2); border: 1px solid var(--line); border-radius: 999px; padding: 1px 10px; }
+  .panel .tabs { gap: 10px; }
+  .panel .node { font-size: 13px; padding: 7px 8px; }
+  .panel .tabhead b { font-size: 15px; }
+  .panel .steps { grid-template-columns: 1fr 1fr; }
+  .panel .why, .panel .day { margin-top: 18px; }
+  @media (max-width: 1180px) { .pair { grid-template-columns: 1fr; } }
+  /* B안: 지도 중심 방사형 */
+  .radial { width: 100%; height: auto; display: block; max-width: 620px; margin: 0 auto; }
+  .radial .spoke { stroke: var(--line); stroke-width: 2; }
+  .radial .spoke.maybe { stroke-dasharray: 6 6; stroke: var(--ink-2); opacity: .7; }
+  .radial .pulse-dot { fill: var(--accent); }
+  .radial .hub circle.core { fill: var(--accent); }
+  .radial .hub .ring { fill: none; stroke: var(--accent); stroke-width: 2; transform-box: fill-box; transform-origin: center; animation: ping 2.6s ease-out infinite; }
+  .radial .hub .ring.r2 { animation-delay: 1.3s; }
+  .radial text { font-family: inherit; text-anchor: middle; dominant-baseline: middle; }
+  .radial .hub text { fill: #fff; }
+  .radial .f { cursor: pointer; outline: none; }
+  .radial .f .bob { transform-box: fill-box; transform-origin: center; animation: bob 4s ease-in-out infinite; }
+  .radial .f circle { fill: var(--surface); stroke: var(--sea); stroke-width: 2.5; transition: fill .2s, stroke-width .2s; }
+  .radial .f.maybe circle { stroke: var(--ink-2); stroke-dasharray: 6 5; stroke-width: 2; fill: transparent; }
+  .radial .f .t1 { fill: var(--ink); font-size: 15px; font-weight: 700; }
+  .radial .f .t2 { fill: var(--ink-2); font-size: 11.5px; }
+  .radial .f .tg { fill: var(--sea); font-size: 10.5px; font-weight: 700; }
+  .radial .f.maybe .tg { fill: var(--ink-2); }
+  .radial .f:hover circle, .radial .f:focus circle, .radial .f.on circle { fill: var(--sea-soft); stroke-width: 4; }
+  .radial .f.maybe:hover circle, .radial .f.maybe.on circle, .radial .f.maybe:focus circle { fill: transparent; stroke: var(--accent); }
+  .info { background: var(--surface); border-radius: 12px; padding: 12px 14px; font-size: 13.5px; min-height: 104px; border-left: 4px solid var(--sea); transition: border-color .2s; }
+  .info.maybe { border-left-style: dashed; border-left-color: var(--ink-2); }
+  .info h3 { margin: 0 0 4px; font-size: 15px; }
+  .info p { margin: 2px 0; }
+  .info .k { color: var(--ink-2); }
+  .hint { font-size: 12px; color: var(--ink-2); text-align: center; margin: 4px 0 10px; }
+  @keyframes ping { 0% { transform: scale(1); opacity: .7; } 100% { transform: scale(1.9); opacity: 0; } }
+  @keyframes bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+  @keyframes fadeUp { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+  .panel .tab, .panel .day, .panel .why, .radial .f { animation: fadeUp .5s ease both; }
+  .panel .tab:nth-child(2) { animation-delay: .08s; } .panel .tab:nth-child(3) { animation-delay: .16s; } .panel .tab:nth-child(4) { animation-delay: .24s; }
+
+  /* 비교표 */
+  .compare { margin-top: 28px; }
+  .compare h2 { font-size: 18px; margin: 0 0 10px; }
+  .compare table { width: 100%; border-collapse: collapse; background: var(--surface); border-radius: 12px; overflow: hidden; font-size: 13.5px; }
+  .compare th, .compare td { padding: 9px 12px; border-bottom: 1px solid var(--line); text-align: left; vertical-align: top; }
+  .compare thead th { background: var(--sea); color: #fff; }
+  .compare tbody th { width: 17%; color: var(--ink-2); font-weight: 700; }
+  .compare .win { font-weight: 700; color: var(--sea); }
+  .pc { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-top: 14px; }
+  .pc div { background: var(--surface); border-radius: 12px; padding: 12px 16px; font-size: 13.5px; }
+  .pc h3 { margin: 0 0 6px; font-size: 15px; }
+  .pc ul { margin: 0; padding-left: 18px; }
+  .pc li { margin: 3px 0; }
+  .rec { margin-top: 14px; background: var(--accent-soft); border-radius: 12px; padding: 12px 16px; font-size: 14px; }
+  @media (max-width: 760px) { .pc { grid-template-columns: 1fr; } }
+  @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } .radial .pulse-dot { display: none; } }
 </style>
 </head>
 <body>
 <main>
   <h1>🍊 오늘, 제주 — 메뉴 구조도</h1>
-  <p class="sub">기능목록의 '꼭 필요' 4개로 짠 메뉴입니다. 핵심 페르소나 <b>지민</b>(2030 동행 드라이버, 42%)이 앱을 여는 순간에 맞춰 하단 탭 4개로 나눴습니다.</p>
+  <p class="sub">기능목록의 '꼭 필요' 4개로 짠 메뉴 두 가지입니다. 둘 다 핵심 페르소나 <b>지민</b>(2030 동행 드라이버, 42%)이 앱을 여는 순간을 기준으로 했습니다.</p>
 
   <div class="legend">
     <span><i class="sw root"></i>앱</span>
@@ -89,6 +150,9 @@
     <span><i class="sw dash"></i>있으면 좋음 (나중에 붙일 자리)</span>
   </div>
 
+  <div class="pair">
+  <section class="panel" id="planA">
+  <div class="ptitle"><span class="badge">A안</span><b>순간별 탭 구성</b><span class="shape">그림: 나무</span></div>
   <div class="tree">
     <div class="root"><div class="node">오늘, 제주<small>앱을 열면 '오늘' 탭부터</small></div></div>
     <div class="stem"></div>
@@ -160,8 +224,108 @@
     <p>원하는 기능 1위인 날씨(52%)와 일정 변경 경험 80%를 반영해 앱을 열면 바로 '오늘' 탭의 날씨와 플랜 B가 보이게 했고, 현지인 추천(지민 그룹 62%)과 식당 대기(지민 그룹 불편 1위 52%)는 지도 위에서 함께 고르도록 '주변' 탭에 묶었습니다.</p>
     <p>그림은 메뉴의 깊이(앱 → 탭 → 화면)를 보여 주는 나무 모양에, 탭마다 '언제 쓰는지'를 붙였습니다. '있으면 좋음' 기능은 점선으로, 나중에 어느 탭에 붙을지 자리만 표시했습니다.</p>
   </div>
+  </section>
+  <section class="panel" id="planB">
+  <div class="ptitle"><span class="badge">B안</span><b>지도 한 화면 + 상황 버튼</b><span class="shape">그림: 움직이는 방사형</span></div>
+  <p class="hint">탭 없이 지도 한 화면이 전부입니다. 기능은 지도 위 버튼·핀 레이어로 뜹니다. 동그라미를 누르거나 올려 보세요.</p>
+<svg class="radial" viewBox="0 0 600 540" role="img" aria-label="B안 메뉴: 가운데 지도 화면에서 기능 버튼 7개가 뻗어 나가는 방사형 그림">
+  <line class="spoke" x1="300" y1="270" x2="300" y2="92"/>
+  <line class="spoke" x1="300" y1="270" x2="498" y2="270"/>
+  <line class="spoke" x1="300" y1="270" x2="300" y2="448"/>
+  <line class="spoke" x1="300" y1="270" x2="102" y2="270"/>
+  <line class="spoke maybe" x1="300" y1="270" x2="128" y2="104"/>
+  <line class="spoke maybe" x1="300" y1="270" x2="472" y2="104"/>
+  <line class="spoke maybe" x1="300" y1="270" x2="472" y2="436"/>
+  <circle class="pulse-dot" r="4"><animateMotion dur="2.4s" begin="0.0s" repeatCount="indefinite" path="M300,270 L300,92"/><animate attributeName="opacity" values="0;1;1;0" dur="2.4s" begin="0.0s" repeatCount="indefinite"/></circle>
+  <circle class="pulse-dot" r="4"><animateMotion dur="2.4s" begin="0.6s" repeatCount="indefinite" path="M300,270 L498,270"/><animate attributeName="opacity" values="0;1;1;0" dur="2.4s" begin="0.6s" repeatCount="indefinite"/></circle>
+  <circle class="pulse-dot" r="4"><animateMotion dur="2.4s" begin="1.2s" repeatCount="indefinite" path="M300,270 L300,448"/><animate attributeName="opacity" values="0;1;1;0" dur="2.4s" begin="1.2s" repeatCount="indefinite"/></circle>
+  <circle class="pulse-dot" r="4"><animateMotion dur="2.4s" begin="1.8s" repeatCount="indefinite" path="M300,270 L102,270"/><animate attributeName="opacity" values="0;1;1;0" dur="2.4s" begin="1.8s" repeatCount="indefinite"/></circle>
+  <g class="hub"><circle class="ring" cx="300" cy="270" r="74"/><circle class="ring r2" cx="300" cy="270" r="74"/><circle class="core" cx="300" cy="270" r="74"/><text x="300" y="248" font-size="26">🗺️</text><text x="300" y="278" font-size="18" font-weight="700">지도</text><text x="300" y="300" font-size="11.5">내 위치 · 지금 날씨</text></g>
+  <g class="f" data-id="plan" tabindex="0" role="button" aria-label="플랜 B" style="animation-delay:0.10s"><g class="bob" style="animation-delay:0.00s"><circle cx="300" cy="92" r="60"/><text class="tg" x="300" y="62">꼭 필요</text><text x="300" y="82" font-size="18">☔</text><text class="t1" x="300" y="105">플랜 B</text><text class="t2" x="300" y="123">비 오면 실내 핀</text></g></g>
+  <g class="f" data-id="wait" tabindex="0" role="button" aria-label="식당 대기" style="animation-delay:0.17s"><g class="bob" style="animation-delay:0.55s"><circle cx="498" cy="270" r="60"/><text class="tg" x="498" y="240">꼭 필요</text><text x="498" y="260" font-size="18">🍜</text><text class="t1" x="498" y="283">식당 대기</text><text class="t2" x="498" y="301">핀 위에 대기 분</text></g></g>
+  <g class="f" data-id="pay" tabindex="0" role="button" aria-label="1/N 정산" style="animation-delay:0.24s"><g class="bob" style="animation-delay:1.10s"><circle cx="300" cy="448" r="60"/><text class="tg" x="300" y="418">꼭 필요</text><text x="300" y="438" font-size="18">💸</text><text class="t1" x="300" y="461">1/N 정산</text><text class="t2" x="300" y="479">지갑 버튼</text></g></g>
+  <g class="f" data-id="local" tabindex="0" role="button" aria-label="현지인 추천" style="animation-delay:0.31s"><g class="bob" style="animation-delay:1.65s"><circle cx="102" cy="270" r="60"/><text class="tg" x="102" y="240">꼭 필요</text><text x="102" y="260" font-size="18">🍊</text><text class="t1" x="102" y="283">현지인 추천</text><text class="t2" x="102" y="301">추천 핀 레이어</text></g></g>
+  <g class="f maybe" data-id="family" tabindex="0" role="button" aria-label="가족 모드" style="animation-delay:0.38s"><g class="bob" style="animation-delay:2.20s"><circle cx="128" cy="104" r="44"/><text class="tg" x="128" y="82">있으면 좋음</text><text x="128" y="99" font-size="15">👪</text><text class="t1" x="128" y="115" style="font-size:13px">가족 모드</text><text class="t2" x="128" y="130">짧은 이동</text></g></g>
+  <g class="f maybe" data-id="bus" tabindex="0" role="button" aria-label="버스 레이어" style="animation-delay:0.45s"><g class="bob" style="animation-delay:2.75s"><circle cx="472" cy="104" r="44"/><text class="tg" x="472" y="82">있으면 좋음</text><text x="472" y="99" font-size="15">🚌</text><text class="t1" x="472" y="115" style="font-size:13px">버스 레이어</text><text class="t2" x="472" y="130">도착 시간</text></g></g>
+  <g class="f maybe" data-id="lang" tabindex="0" role="button" aria-label="언어" style="animation-delay:0.52s"><g class="bob" style="animation-delay:3.30s"><circle cx="472" cy="436" r="44"/><text class="tg" x="472" y="414">있으면 좋음</text><text x="472" y="431" font-size="15">🌐</text><text class="t1" x="472" y="447" style="font-size:13px">언어</text><text class="t2" x="472" y="462">영어·중국어</text></g></g>
+</svg>
+  <div class="info" id="info" aria-live="polite"></div>
+
+  <div class="day">
+    <h2>지민의 하루와 지도</h2>
+    <div class="steps">
+      <div class="step"><b>아침 · 숙소</b><span>🗺️ 지도 열기 → 오늘 날씨가 상단에</span></div>
+      <div class="step"><b>오후 · 비 시작, 차 안</b><span>☔ 버튼이 깜빡 → 지도에 실내 핀</span></div>
+      <div class="step"><b>점심 직전 · 이동 중</b><span>🍜 켜기 → 핀마다 대기 분</span></div>
+      <div class="step"><b>마지막 날 밤</b><span>💸 지갑 버튼 → 1/N 정산</span></div>
+    </div>
+  </div>
+
+  <div class="why">
+    <h2>왜 이렇게 구성했나</h2>
+    <p>지민은 렌터카로 <b>움직이는 중에</b> 앱을 엽니다. 그래서 탭을 오가지 않고, '지금 여기' 지도 한 화면에서 비 대안(플랜 B)·현지인 추천·식당 대기가 핀으로 함께 보이게 했습니다.</p>
+    <p>날씨 1위(52%)인 플랜 B는 지도 맨 위 버튼으로, 비 예보가 오면 스스로 깜빡여 알립니다. 지도와 상관없는 정산만 지갑 버튼으로 따로 뺐습니다.</p>
+    <p>그림은 모든 기능이 가운데 지도에서 뻗어 나가는 방사형으로, 움직이는 점은 "지도에서 바로 닿는다"는 뜻입니다. 점선 동그라미는 '있으면 좋음' 기능입니다.</p>
+  </div>
+  </section>
+  </div>
+  <section class="compare">
+    <h2>두 구성 비교</h2>
+    <table>
+      <thead><tr><th>관점</th><th>A안 · 순간별 탭</th><th>B안 · 지도 한 화면</th></tr></thead>
+      <tbody>
+        <tr><th>처음 쓰는 사람</th><td class="win">익숙한 하단 탭이라 어디에 뭐가 있는지 바로 안다</td><td>버튼 뜻을 익혀야 하고, 숨은 기능을 못 찾을 수 있다</td></tr>
+        <tr><th>비 올 때 (지민의 핵심 순간)</th><td>플랜 B → 식당을 보려면 '주변' 탭으로 옮겨야 한다 (2단계)</td><td class="win">실내 대안과 식당 대기가 한 지도에 함께 뜬다 (1단계)</td></tr>
+        <tr><th>운전 중·이동 중</th><td>탭 전환과 목록 읽기가 필요하다</td><td class="win">핀과 큰 버튼만 보면 돼서 짧게 보고 끝낼 수 있다</td></tr>
+        <tr><th>정산</th><td class="win">'함께' 탭이 따로 있어 자연스럽다</td><td>지도와 상관없는 기능이라 지갑 버튼이 붙여 넣은 느낌이다</td></tr>
+        <tr><th>기능이 늘어날 때</th><td class="win">탭 안에 화면을 더하면 된다</td><td>버튼·핀이 많아지면 지도가 복잡해진다</td></tr>
+        <tr><th>데이터가 약한 곳</th><td class="win">목록 화면은 가볍게 열린다</td><td>지도를 못 불러오면 모든 기능이 막힌다</td></tr>
+        <tr><th>"오늘, 제주" 콘셉트</th><td>'오늘' 탭이 홈이라 맞는다</td><td class="win">'지금 여기' 지도가 곧 앱이라 더 잘 맞는다</td></tr>
+      </tbody>
+    </table>
+    <div class="pc">
+      <div><h3>A안 · 순간별 탭</h3><ul>
+        <li><b>장점</b>: 익숙하고 찾기 쉽다 · 정산처럼 성격이 다른 기능도 제자리가 있다 · 기능을 늘리기 쉽다</li>
+        <li><b>단점</b>: 비 올 때 날씨 → 식당으로 탭을 옮겨야 한다 · '내 여행' 탭에는 꼭 필요 기능이 없다</li></ul></div>
+      <div><h3>B안 · 지도 한 화면</h3><ul>
+        <li><b>장점</b>: 이동 중 한눈에 판단 · 플랜 B·추천·대기가 한 화면에 겹쳐 보인다 · 콘셉트가 분명하다</li>
+        <li><b>단점</b>: 기능이 늘면 복잡해진다 · 정산이 어색하다 · 지도 로딩에 기대고, 처음엔 배우는 시간이 든다</li></ul></div>
+    </div>
+    <p class="rec"><b>추천</b>: 큰 틀은 <b>A안(탭)</b>으로 하되, '주변' 탭을 B안처럼 <b>지도 위에 현지인 추천·식당 대기 핀을 겹쳐 보여 주는 화면</b>으로 만들고, 비 예보가 오면 그 지도에 플랜 B 핀이 함께 뜨게 하면 두 안의 장점을 함께 얻을 수 있습니다.</p>
+  </section>
 
   <p class="foot">근거: <a href="docs/기능목록.md">docs/기능목록.md</a> · <a href="docs/페르소나.md">docs/페르소나.md</a> · <a href="report.html#insights">설문 리포트</a> — 숫자는 AI로 만든 가상 응답 50건 기준입니다.</p>
 </main>
+<script>
+  const INFO = {
+    plan:  { t: '☔ 플랜 B', m: false, d: '비·바람 예보가 바뀌면 버튼이 깜빡이고, 누르면 근처 실내 대안이 지도에 핀으로 뜹니다.', w: '오후, 비가 오기 시작한 차 안', b: '원하는 기능 1위 52% · 일정 변경 80% · 지민 그룹 57%' },
+    wait:  { t: '🍜 식당 대기', m: false, d: '식당 핀마다 예상 대기 분이 붙고, 붐비면 가까운 덜 붐비는 곳을 함께 보여 줍니다.', w: '점심 직전, 이동 중', b: '불편 1위 46% · 지민 그룹 불편 1위 52%' },
+    pay:   { t: '💸 1/N 정산', m: false, d: '지도 구석의 지갑 버튼. 결제한 직후 기록하고, 마지막 날 한 번에 나눕니다.', w: '결제 직후, 마지막 날 밤', b: '원하는 기능 3위 32% · 주관식 정산 5명' },
+    local: { t: '🍊 현지인 추천', m: false, d: '켜면 지도에 현지인 추천 핀 레이어가 겹쳐집니다. 방문 인증 후기만 보여 줍니다.', w: '어디 갈지 고를 때', b: '원하는 기능 2위 48% · 재방문자 64% · 지민 그룹 62%' },
+    family:{ t: '👪 가족 모드', m: true, d: '켜면 이동 거리가 짧은 곳, 아이 동반이 편한 식당 위주로 핀을 바꿉니다.', w: '서준: 전날 밤 코스 짤 때', b: '있으면 좋음 · 가족 그룹 85%가 날씨 맞춤 코스를 원함' },
+    bus:   { t: '🚌 버스 레이어', m: true, d: '정류장과 실시간 도착 시간을 지도에 겹쳐 보여 줍니다.', w: '하은: 다음 장소로 떠나기 전', b: '있으면 좋음 · 혼행족 대중교통 길찾기 100%' },
+    lang:  { t: '🌐 언어', m: true, d: '지도·핀·메뉴 정보를 영어·중국어로 바꿉니다.', w: 'Emily: 식당 앞에서', b: '있으면 좋음 · 주관식 1위 외국어 지원 8명' }
+  };
+  const box = document.getElementById('info');
+  const nodes = document.querySelectorAll('#planB .f');
+  function show(id) {
+    const v = INFO[id];
+    nodes.forEach(n => n.classList.toggle('on', n.dataset.id === id));
+    box.className = 'info' + (v.m ? ' maybe' : '');
+    box.innerHTML = '<h3>' + v.t + (v.m ? ' <small class="k">(있으면 좋음)</small>' : '') + '</h3><p>' + v.d + '</p><p><span class="k">언제</span> ' + v.w + '</p><p><span class="k">근거</span> ' + v.b + '</p>';
+  }
+  nodes.forEach(n => {
+    n.addEventListener('mouseenter', () => show(n.dataset.id));
+    n.addEventListener('focus', () => show(n.dataset.id));
+    n.addEventListener('click', () => show(n.dataset.id));
+    n.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); show(n.dataset.id); } });
+  });
+  show('plan');
+  // 비 예보 연출: 플랜 B 버튼이 가끔 깜빡임
+  const planNode = document.querySelector('#planB .f[data-id="plan"] circle');
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    setInterval(() => { planNode.animate([{ stroke: 'var(--sea)' }, { stroke: 'var(--accent)' }, { stroke: 'var(--sea)' }], { duration: 900 }); }, 4000);
+  }
+</script>
 </body>
 </html>
