@@ -447,3 +447,26 @@ test('결과 화면: 동행·걷는 시간·총 시간이 모두 맞는 오름�
   assert.match(L.emptyReason(none), /혼자/);
   assert.equal(L.recommendPage(list, { who: '커플', walk: 60, time: 240, scene: 'sun' }, '렌터카').empty, false);
 });
+
+test('랜딩페이지: 앱으로 가는 링크·그림 파일·alt가 있고, 숫자와 한계 안내가 실제와 맞다', async () => {
+  const fs = await import('node:fs');
+  const html = fs.readFileSync(new URL('../landing.html', import.meta.url), 'utf8');
+  const oreums = JSON.parse(fs.readFileSync(new URL('../oreums.json', import.meta.url), 'utf8'));
+  const indoor = JSON.parse(fs.readFileSync(new URL('../indoor.json', import.meta.url), 'utf8'));
+  assert.match(html, /<html lang="ko">/);
+  assert.match(html, /<title>[^<]*오늘, 제주/);
+  assert.ok((html.match(/href="index\.html"/g) || []).length >= 2, '앱 열어 보기 링크');
+  const imgs = [...html.matchAll(/<img [^>]*src="([^"]+)"[^>]*>/g)];
+  assert.ok(imgs.length >= 4);
+  for (const [tag, src] of imgs) {
+    assert.ok(fs.existsSync(new URL('../' + src, import.meta.url)), `${src} 파일이 있어야 한다`);
+    assert.match(tag, /alt="[^"]{5,}"/, `${src}에 alt`);
+  }
+  assert.equal((html.match(/AI로 만든 이미지/g) || []).length, imgs.length, '그림마다 AI로 만든 이미지 표시');
+  // 화면에 적은 숫자가 실제 데이터와 같다
+  assert.ok(html.includes(`오름 ${oreums.length}곳`) && html.includes(`실내 장소 ${indoor.length}곳`));
+  // 없는 기능을 있다고 쓰지 않는다: 한계를 알리는 문장이 들어 있다
+  for (const t of ['실제 일기예보와는 아직 연결되지 않았어요', 'English와 中文은 준비 중', '확인 필요', '동작만 흉내']) assert.ok(html.includes(t), t);
+  // 주황은 '지금 봐야 할 것'에만: 큰 버튼은 청록
+  assert.ok(!/\.btn\.main\s*\{[^}]*--orange/.test(html));
+});

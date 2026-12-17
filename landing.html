@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>오늘, 제주 — 비가 와도, 오늘은 제주</title>
+<meta name="description" content="날씨가 바뀌면 먼저 알려 주고, 지금 갈 만한 곳으로 오늘 하루를 다시 짜 주는 제주 여행 앱. 취향을 고르면 오름 3곳을 이유와 함께 추천해요.">
+<style>
+  :root {
+    --orange: #E8711C; --orange-soft: #FDEEDF; --orange-ink: #A84C0B;
+    --sea: #0F7C86; --sea-soft: #E2F2F3; --sea-ink: #0B6670;
+    --cream: #F7F5F0; --ink: #1F2328; --ink-2: #5B6470; --line: #DDD8CE; --white: #FFFFFF;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; background: var(--cream); color: var(--ink); font-size: 17px; line-height: 1.6;
+    font-family: "Malgun Gothic", "Apple SD Gothic Neo", system-ui, sans-serif; }
+  img { display: block; max-width: 100%; }
+  a { color: var(--sea-ink); }
+  :focus-visible { outline: 3px solid var(--sea); outline-offset: 3px; border-radius: 6px; }
+  .wrap { max-width: 1040px; margin: 0 auto; padding: 0 20px; }
+  .skip { position: absolute; left: -999px; top: 8px; background: var(--white); padding: 10px 14px; border-radius: 10px; z-index: 10; }
+  .skip:focus { left: 8px; }
+
+  /* 위쪽 줄 */
+  header { padding: 14px 0; }
+  header .wrap { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .logo { display: flex; align-items: center; gap: 8px; min-height: 44px; font-weight: 800; font-size: 19px; color: var(--ink); text-decoration: none; }
+  .logo svg { width: 34px; height: 34px; }
+
+  /* 버튼: 누르는 영역 48px 이상, 알약 모양 */
+  .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; padding: 0 24px; border-radius: 999px;
+    font: inherit; font-weight: 700; text-decoration: none; border: 2px solid var(--sea); }
+  .btn.main { background: var(--sea); color: #fff; }
+  .btn.line { background: transparent; color: var(--sea-ink); }
+  .btn:hover { filter: brightness(.95); }
+
+  /* 첫 화면 */
+  .hero { padding: 28px 0 40px; }
+  .hero .wrap { display: grid; gap: 28px; align-items: center; }
+  .eyebrow { display: inline-block; background: var(--sea-soft); color: var(--sea-ink); font-weight: 700; font-size: 14px; border-radius: 999px; padding: 4px 14px; }
+  h1 { font-size: clamp(34px, 7vw, 54px); line-height: 1.15; letter-spacing: -1px; margin: 14px 0 6px; }
+  .en { margin: 0 0 14px; color: var(--ink-2); font-style: italic; }
+  .lead { font-size: 19px; margin: 0 0 22px; max-width: 30em; }
+  .cta { display: flex; flex-wrap: wrap; gap: 10px; }
+  .hint { margin: 12px 0 0; font-size: 14.5px; color: var(--ink-2); }
+  .hero-art { position: relative; }
+  .pic { margin: 0; background: var(--white); border-radius: 24px; overflow: hidden; }
+  .pic img { width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; }
+  .pic figcaption { font-size: 12.5px; color: var(--ink-2); text-align: right; padding: 4px 12px 6px; }
+  .alert { position: absolute; left: 14px; right: 14px; bottom: 34px; display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+    background: var(--orange-soft); color: var(--orange-ink); border-radius: 16px; padding: 10px 14px; font-weight: 700; font-size: 15px;
+    box-shadow: 0 6px 18px rgba(31, 35, 40, .14); }
+  .alert .pill { margin-left: auto; background: var(--orange); color: var(--ink); border-radius: 999px; padding: 5px 14px; font-size: 14px; animation: blink 2.4s ease-in-out infinite; }
+  @keyframes blink { 50% { opacity: .6; } }
+
+  /* 구역 공통 */
+  section { padding: 44px 0; }
+  section.alt { background: var(--white); }
+  h2 { font-size: clamp(25px, 4.5vw, 33px); line-height: 1.25; letter-spacing: -.5px; margin: 0 0 8px; }
+  .sub { margin: 0 0 26px; color: var(--ink-2); max-width: 36em; }
+  .grid { display: grid; gap: 14px; }
+  .card { background: var(--cream); border-radius: 20px; padding: 18px 20px; }
+  .alt .card { background: var(--cream); }
+  section:not(.alt) .card { background: var(--white); }
+  .card h3 { margin: 0 0 6px; font-size: 19px; }
+  .card p { margin: 0; color: var(--ink-2); font-size: 16px; }
+  .num { display: inline-flex; width: 34px; height: 34px; align-items: center; justify-content: center; border-radius: 50%;
+    background: var(--sea); color: #fff; font-weight: 800; margin-bottom: 10px; }
+  .kw { display: inline-block; font-size: 14px; font-weight: 800; border-radius: 999px; padding: 3px 12px; margin-bottom: 10px; background: var(--sea-soft); color: var(--sea-ink); }
+  .ico { font-size: 26px; line-height: 1; margin-bottom: 8px; }
+
+  /* 오름 그림 */
+  .gallery { display: grid; gap: 14px; }
+  .gallery .pic { border-radius: 20px; }
+  .gallery .name { display: block; font-weight: 800; padding: 10px 14px 0; }
+
+  /* 지금은 이래요 */
+  .status { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+  .status li { background: var(--white); border-radius: 16px; padding: 12px 16px; display: flex; gap: 12px; }
+  .status b { flex: 0 0 auto; color: var(--sea-ink); min-width: 4.2em; }
+
+  .end { text-align: center; }
+  .end .gyul { width: 64px; height: 64px; margin: 0 auto 10px; }
+  .end .cta { justify-content: center; }
+  footer { padding: 22px 0 40px; color: var(--ink-2); font-size: 14px; text-align: center; }
+  footer a { display: inline-flex; align-items: center; min-height: 44px; padding: 0 10px; }
+
+  @media (min-width: 760px) {
+    .hero .wrap { grid-template-columns: 1.05fr 1fr; gap: 40px; }
+    .grid.three { grid-template-columns: repeat(3, 1fr); }
+    .grid.four { grid-template-columns: repeat(2, 1fr); }
+    .grid.six { grid-template-columns: repeat(3, 1fr); }
+    .gallery { grid-template-columns: repeat(3, 1fr); }
+  }
+  @media (min-width: 1000px) { .grid.four { grid-template-columns: repeat(4, 1fr); } }
+  @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } .alert .pill { animation: none; } }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs>
+  <g id="gyul">
+    <circle cx="32" cy="36" r="24" fill="#E8711C"/>
+    <circle cx="24" cy="28" r="6" fill="#F59A55" opacity=".7"/>
+    <path d="M32 12 C36 4 46 4 50 8 C44 12 38 14 32 12 Z" fill="#0F7C86"/>
+    <path d="M32 13 V18" stroke="#5a3a1a" stroke-width="2.5" stroke-linecap="round"/>
+    <circle cx="25" cy="38" r="2.6" fill="#1F2328"/><circle cx="39" cy="38" r="2.6" fill="#1F2328"/>
+    <path d="M27 45 Q32 49 37 45" stroke="#1F2328" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+    <circle cx="20" cy="44" r="3" fill="#F7A98B" opacity=".8"/><circle cx="44" cy="44" r="3" fill="#F7A98B" opacity=".8"/>
+  </g>
+</defs></svg>
+<a class="skip" href="#main">본문으로 바로 가기</a>
+
+<header>
+  <div class="wrap">
+    <a class="logo" href="#top" aria-label="오늘, 제주 처음으로"><svg viewBox="0 0 64 64" aria-hidden="true"><use href="#gyul"/></svg>오늘, 제주</a>
+    <a class="btn main" href="index.html">앱 열어 보기</a>
+  </div>
+</header>
+
+<main id="main">
+  <div id="top"></div>
+  <!-- 첫눈에: 약속 한 줄 + 누를 곳 하나 -->
+  <section class="hero">
+    <div class="wrap">
+      <div>
+        <span class="eyebrow">제주 여행 앱 · 시연 버전</span>
+        <h1>비가 와도,<br>오늘은 제주</h1>
+        <p class="en">Rain or shine, today is Jeju.</p>
+        <p class="lead">날씨가 바뀌면 먼저 알려 드려요. 지금 갈 만한 곳으로 오늘 하루를 다시 짜 드려요.</p>
+        <div class="cta">
+          <a class="btn main" href="index.html">앱 열어 보기</a>
+          <a class="btn line" href="#how">어떻게 쓰나요?</a>
+        </div>
+        <p class="hint">휴대폰 크기 화면으로 열려요. 컴퓨터에서도 볼 수 있어요.</p>
+      </div>
+      <div class="hero-art">
+        <figure class="pic">
+          <img src="images/dudubong.png" width="960" height="960" alt="도두봉 정상에서 바다를 내려다보는 모습을 그린 일러스트">
+          <figcaption>AI로 만든 이미지 · 도두봉</figcaption>
+        </figure>
+        <div class="alert" role="note"><span>🌧️ 오후 3시까지 비 와요</span><span class="pill">☔ 플랜 B 보기</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 약속 3가지 -->
+  <section class="alt" aria-labelledby="promise">
+    <div class="wrap">
+      <h2 id="promise">여행 중에 필요한 건 이거예요</h2>
+      <p class="sub">미리 짠 계획보다, 오늘 날씨가 먼저예요.</p>
+      <div class="grid three">
+        <div class="card"><span class="kw">든든함</span><h3>대안이 이미 있어요</h3><p>비가 와도 걱정 없게, 플랜 B를 미리 챙겨 두어요.</p></div>
+        <div class="card"><span class="kw">지금 여기</span><h3>오늘 날씨가 먼저예요</h3><p>비 소식이 오면 오늘 탭 맨 위에서 알려 드려요.</p></div>
+        <div class="card"><span class="kw">산뜻함</span><h3>가볍게 골라요</h3><p>질문 4개에 답하면 오름 3곳을 골라 드려요.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 이렇게 써요 -->
+  <section id="how" aria-labelledby="how-h">
+    <div class="wrap">
+      <h2 id="how-h">이렇게 써요</h2>
+      <p class="sub">네 걸음이면 오늘 갈 곳이 정해져요.</p>
+      <div class="grid four">
+        <div class="card"><span class="num">1</span><h3>취향을 골라요</h3><p>누구와 가는지, 얼마나 걸을지, 시간은 얼마나 있는지, 보고 싶은 풍경을 눌러서 골라요.</p></div>
+        <div class="card"><span class="num">2</span><h3>오름 3곳을 받아요</h3><p>이유 한 줄, 오르는 시간, 난이도를 카드에 담아 보여 드려요.</p></div>
+        <div class="card"><span class="num">3</span><h3>비 오면 플랜 B</h3><p>비 오는 오전엔 실내 코스, 비 그친 뒤엔 해 지기 전에 끝나는 오름 코스예요.</p></div>
+        <div class="card"><span class="num">4</span><h3>정하고 보내요</h3><p>오늘 일정으로 정하거나, 추천 결과를 친구에게 보낼 글로 복사해요.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 할 수 있는 것 (실제로 되는 것만) -->
+  <section class="alt" aria-labelledby="feat">
+    <div class="wrap">
+      <h2 id="feat">지금 할 수 있는 것</h2>
+      <p class="sub">앱에서 실제로 눌러 볼 수 있는 기능이에요.</p>
+      <div class="grid six">
+        <div class="card"><div class="ico" aria-hidden="true">☔</div><h3>비 알림과 플랜 B</h3><p>원래 일정은 흐리게 보이고, 오후로 옮기는 버튼이 나와요.</p></div>
+        <div class="card"><div class="ico" aria-hidden="true">🎯</div><h3>맞춤 추천 3곳</h3><p>동행, 걷는 시간, 총 시간, 풍경이 맞을 때마다 점수를 더해 골라요.</p></div>
+        <div class="card"><div class="ico" aria-hidden="true">🗺️</div><h3>주변 지도</h3><p>오름 23곳과 실내 장소 6곳을 지도와 목록으로 볼 수 있어요.</p></div>
+        <div class="card"><div class="ico" aria-hidden="true">⏱️</div><h3>코스 시간표</h3><p>한 곳을 빼면 오가는 시간까지 더해 시간표를 다시 짜요.</p></div>
+        <div class="card"><div class="ico" aria-hidden="true">💬</div><h3>결과 복사하기</h3><p>받는 분 이름을 넣으면 카톡에 붙여 넣기 좋은 글이 복사돼요.</p></div>
+        <div class="card"><div class="ico" aria-hidden="true"><svg viewBox="0 0 64 64" width="26" height="26" aria-hidden="true"><use href="#gyul"/></svg></div><h3>안내 친구 귤이</h3><p>짧고 다정한 말로 다음에 할 일을 알려 줘요.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 오름 그림 -->
+  <section aria-labelledby="gal">
+    <div class="wrap">
+      <h2 id="gal">이런 오름을 만나요</h2>
+      <p class="sub">추천 카드에는 오름마다 일러스트가 함께 나와요.</p>
+      <div class="gallery">
+        <figure class="pic"><img src="images/saebyeol-oreum.png" width="960" height="960" loading="lazy" alt="새별오름의 억새 능선을 그린 일러스트"><span class="name">새별오름</span><figcaption>AI로 만든 이미지</figcaption></figure>
+        <figure class="pic"><img src="images/yongnuni-oreum.png" width="960" height="960" loading="lazy" alt="용눈이오름의 부드러운 능선을 그린 일러스트"><span class="name">용눈이오름</span><figcaption>AI로 만든 이미지</figcaption></figure>
+        <figure class="pic"><img src="images/geum-oreum.png" width="960" height="960" loading="lazy" alt="금오름의 분화구와 호수를 그린 일러스트"><span class="name">금오름</span><figcaption>AI로 만든 이미지</figcaption></figure>
+      </div>
+    </div>
+  </section>
+
+  <!-- 솔직한 현재 상태 -->
+  <section class="alt" aria-labelledby="now">
+    <div class="wrap">
+      <h2 id="now">지금은 이래요</h2>
+      <p class="sub">시연용이라서, 알아 두시면 좋은 점이에요.</p>
+      <ul class="status">
+        <li><b>날씨</b><span>비와 맑음을 눌러서 바꿔 볼 수 있어요. 실제 일기예보와는 아직 연결되지 않았어요.</span></li>
+        <li><b>흉내만</b><span>로그인, 길찾기, 알림은 동작만 흉내 내요.</span></li>
+        <li><b>말</b><span>한국어만 쓸 수 있어요. English와 中文은 준비 중이에요.</span></li>
+        <li><b>정보</b><span>오르는 시간과 난이도는 공식 자료와 맞춰 보는 중이에요. 그래서 '확인 필요'로 표시해요.</span></li>
+        <li><b>그림</b><span>오름 그림은 AI로 만들었어요. 3곳은 아직 그림이 없어요.</span></li>
+        <li><b>준비 중</b><span>식당 대기 시간, '함께'와 '내 여행' 탭은 아직 없어요.</span></li>
+      </ul>
+    </div>
+  </section>
+
+  <section class="end" aria-labelledby="go">
+    <div class="wrap">
+      <svg class="gyul" viewBox="0 0 64 64" aria-hidden="true"><use href="#gyul"/></svg>
+      <h2 id="go">오늘 제주, 어디 갈까요?</h2>
+      <p class="sub" style="margin-inline:auto">비가 와도 괜찮아요. 귤이가 같이 골라 드릴게요.</p>
+      <div class="cta"><a class="btn main" href="index.html">앱 열어 보기</a></div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">오늘, 제주 · 시연 버전<br>
+    <a href="concept.html">콘셉트 보드</a><a href="flow.html">이용 흐름도</a><a href="data.html">오름 데이터 표</a>
+  </div>
+</footer>
+</body>
+</html>
