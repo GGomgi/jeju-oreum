@@ -123,3 +123,10 @@ test('고정 지시 파일을 못 읽어도 규칙 추천으로 대신한다', a
   const r = await A.getRecommendations({ config: ON, prefs, oreums, transport: '렌터카', weather: 'rain', fetchImpl: reply(good), loadPrompt: async () => { throw new Error('404'); } });
   assert.equal(r.source, 'rules');
 });
+
+test('.gitignore: 비밀 파일은 막고, 앱이 쓰는 config.js는 막지 않는다', async () => {
+  const lines = (await readFile(new URL('../.gitignore', import.meta.url), 'utf8')).split('\n').map(l => l.trim()).filter(l => l && !l.startsWith('#'));
+  for (const w of ['.env', '.env.*', '*.key', '*.pem', 'secrets.*', '*secret*', 'config.local.js', '.claude/settings.local.json']) assert.ok(lines.includes(w), w);
+  // config.js·index.html 등은 GitHub Pages가 불러가야 하므로 무시하면 앱이 깨진다
+  for (const f of ['config.js', 'index.html', 'oreums.json', 'indoor.json', 'js', 'prompts']) assert.ok(!lines.some(l => l === f || l === f + '/' || l === '/' + f), `${f}를 무시하면 안 돼요`);
+});

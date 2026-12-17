@@ -1,0 +1,26 @@
+# ── 비밀 값: 키·비밀번호·토큰은 GitHub에 올리지 않는다 ──
+.env
+.env.*
+*.env
+*.key
+*.pem
+*.p12
+secrets.*
+*secret*
+*credential*
+config.local.js
+config.secret.js
+*.local.json
+
+# 내 서버(프록시)를 만들 때 쓰는 비밀 설정
+server/.env
+server/secrets/
+
+# 개인 설정 (이 컴퓨터에서만 쓰는 Claude 설정)
+.claude/settings.local.json
+
+# ── 만들어지는 것·잡파일 ──
+node_modules/
+*.log
+.DS_Store
+Thumbs.db
