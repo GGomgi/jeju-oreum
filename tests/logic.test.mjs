@@ -276,23 +276,67 @@ test('취향: 네 가지를 다 골라야 끝난다', () => {
   assert.equal(L.prefsDone({ who: '커플', walk: 60, time: 240, scene: 'sea' }), true);
 });
 
-test('취향: 걷기·시간 조건을 넘는 오름은 빠진다', async () => {
-  const oreums = await loadOreums();
-  const r = L.recommend(oreums, { who: '가족', walk: 30, time: 120, scene: 'sea' });
-  assert.ok(r.length > 0);
-  r.forEach(x => { assert.ok(x.walk <= 30); assert.ok(x.trip <= 120); assert.ok(x.o.companions.includes('가족')); });
+const SAMPLE = { id: 99, name: '시험오름', location: '제주시 애월읍 봉성리', walking_minutes: 30, walking_type: '왕복', companions: ['커플', '친구'], mood_tags: ['노을', '억새'] };
+
+test('점수: 규칙표의 숫자가 코드와 같다', () => {
+  assert.deepEqual(L.SCORE, { who: 3, walk: 2, time: 2, scene: 3, sceneExtra: 1 });
 });
 
-test('취향: 고른 풍경과 맞는 오름이 앞에 온다', async () => {
-  const oreums = await loadOreums();
-  const r = L.recommend(oreums, { who: '커플', walk: 999, time: 600, scene: 'forest' });
-  const firstMiss = r.findIndex(x => x.scene.length === 0);
-  assert.ok(r[0].scene.length > 0);
-  assert.ok(firstMiss === -1 || r.slice(firstMiss).every(x => x.scene.length === 0));
+test('점수: 동행·체력·시간·풍경이 맞을 때마다 더해진다', () => {
+  const all = { who: '커플', walk: 60, time: 600, scene: 'sun' };
+  assert.equal(L.scoreOreum(SAMPLE, all).score, 3 + 2 + 2 + 3);                // 노을만 → 풍경 3점
+  assert.equal(L.scoreOreum(SAMPLE, { ...all, scene: 'flower' }).score, 3 + 2 + 2 + 3);
+  assert.equal(L.scoreOreum({ ...SAMPLE, mood_tags: ['노을', '일출'] }, all).score, 3 + 2 + 2 + 3 + 1);   // 태그 2개 → +1
+  assert.equal(L.scoreOreum(SAMPLE, { ...all, who: '가족' }).score, 2 + 2 + 3);    // 동행 틀림
+  assert.equal(L.scoreOreum(SAMPLE, { ...all, walk: 10 }).score, 3 + 2 + 3);       // 체력 넘음
+  assert.equal(L.scoreOreum(SAMPLE, { ...all, time: 10 }).score, 3 + 2 + 3);       // 시간 넘음
+  assert.equal(L.scoreOreum(SAMPLE, { ...all, scene: 'forest' }).score, 3 + 2 + 2); // 풍경 틀림
 });
 
-test('취향: 맞는 오름이 없으면 빈 목록을 준다', async () => {
+test('이유: 고른 답에 맞춰 한 줄로 나온다', () => {
+  const r = L.scoreOreum(SAMPLE, { who: '커플', walk: 60, time: 600, scene: 'sun' });
+  assert.ok(!r.reason.includes('\n'));
+  assert.match(r.reason, /연인과 가기 좋아요/);
+  assert.match(r.reason, /걷기 30분 \(적당히\)/);
+  assert.match(r.reason, /\(하루 종일 안\)/);
+  assert.match(r.reason, /노을/);
+  assert.doesNotMatch(r.reason, /달라요/);
+  const miss = L.scoreOreum(SAMPLE, { who: '가족', walk: 60, time: 600, scene: 'sun' });
+  assert.match(miss.reason, /동행은 조금 달라요/);
+  assert.doesNotMatch(miss.reason, /가족과/);
+});
+
+test('추천: 점수 높은 순서로 3곳, 같은 점수면 짧게 다녀오는 곳 먼저', async () => {
   const oreums = await loadOreums();
-  assert.deepEqual(L.recommend(oreums, { who: '가족', walk: 30, time: 120, scene: 'sea' }, '버스').filter(x => x.trip > 120), []);
-  assert.equal(L.recommend(oreums, { who: '혼자', walk: 30, time: 10, scene: 'sun' }).length, 0);
+  const r = L.recommend(oreums, { who: '커플', walk: 60, time: 240, scene: 'sun' });
+  assert.equal(r.length, 3);
+  for (let i = 1; i < r.length; i++) assert.ok(r[i - 1].score > r[i].score || (r[i - 1].score === r[i].score && r[i - 1].trip <= r[i].trip));
+  const all = L.recommend(oreums, { who: '커플', walk: 60, time: 240, scene: 'sun' }, '렌터카', 99);
+  assert.equal(all.length, oreums.length);
+  assert.ok(r[0].score >= all[3].score);
+});
+
+test('추천: 어떤 답을 골라도 3곳이 나오고 이유가 비지 않는다', async () => {
+  const oreums = await loadOreums();
+  for (const q of L.PREF_QUESTIONS[0].options) for (const w of [30, 999]) for (const sc of ['sun', 'forest']) {
+    const r = L.recommend(oreums, { who: q.value, walk: w, time: 120, scene: sc }, '버스');
+    assert.equal(r.length, 3);
+    r.forEach(x => assert.ok(x.reason.length > 5));
+  }
+});
+
+test('점수: 성산일출봉 전망 태그는 일출 풍경으로 세지 않는다', () => {
+  assert.deepEqual(L.sceneMatches({ mood_tags: ['성산일출봉 전망', '바다 전망'] }, 'sun'), []);
+  assert.deepEqual(L.sceneMatches({ mood_tags: ['성산일출봉 전망', '일출'] }, 'sun'), ['일출']);
+});
+
+test('점수: 최고 점수는 11점이고, 규칙 문서의 숫자와 같다', async () => {
+  assert.equal(L.MAX_SCORE, 11);
+  const { readFile } = await import('node:fs/promises');
+  const doc = await readFile(new URL('../docs/추천규칙.md', import.meta.url), 'utf8');
+  for (const [k, row] of [['who', '| 동행 |'], ['walk', '| 체력 |'], ['time', '| 시간 |'], ['scene', '| 풍경 |'], ['sceneExtra', '| 풍경 보너스 |']]) {
+    const line = doc.split('\n').find(l => l.startsWith(row));
+    assert.ok(line, row);
+    assert.match(line, new RegExp(`\\*\\*\\+${L.SCORE[k]}\\*\\*`), `${row} 점수`);
+  }
 });

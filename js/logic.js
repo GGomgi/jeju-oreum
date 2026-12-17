@@ -328,20 +328,43 @@ export function sceneLabel(value) {
 // 오름이 고른 풍경과 맞는 분위기 태그 (없으면 [])
 export function sceneMatches(o, scene) {
   const words = SCENE_WORDS[scene] || [];
-  return (o.mood_tags || []).filter(t => words.some(w => t.includes(w)));
+  // '성산일출봉 전망'은 이름 속 '일출'일 뿐 일출 풍경이 아니라서 뺀다
+  return (o.mood_tags || []).filter(t => !t.includes('성산일출봉') && words.some(w => t.includes(w)));
 }
 
 export function prefsDone(prefs = {}) {
   return PREF_QUESTIONS.every(q => prefs[q.key] !== undefined && prefs[q.key] !== null);
 }
 
-// 동행·걷는 시간·전체 시간이 맞는 오름만, 풍경이 맞는 순서로
-export function recommend(oreums, prefs, transport = '렌터카') {
-  return oreums
-    .map(o => {
-      const walk = walkTotal(o), trip = fromStay(o, transport).min * 2 + walk;
-      return { o, walk, trip, scene: sceneMatches(o, prefs.scene) };
-    })
-    .filter(r => r.o.companions.includes(prefs.who) && r.walk <= prefs.walk && r.trip <= prefs.time)
-    .sort((a, b) => (b.scene.length > 0) - (a.scene.length > 0) || b.scene.length - a.scene.length || a.trip - b.trip);
+// 점수 규칙 (docs/추천규칙.md의 표와 같은 숫자)
+export const SCORE = { who: 3, walk: 2, time: 2, scene: 3, sceneExtra: 1 };
+export const MAX_SCORE = SCORE.who + SCORE.walk + SCORE.time + SCORE.scene + SCORE.sceneExtra;   // 11
+
+const optionLabel = (key, value) => PREF_QUESTIONS.find(q => q.key === key).options.find(o => o.value === value)?.label ?? '';
+const WHO_PHRASE = { 혼자: '혼자 가기 좋아요', 커플: '연인과 가기 좋아요', 가족: '가족과 가기 좋아요', 친구: '친구와 가기 좋아요' };
+
+// 오름 하나의 점수와 '왜 추천했는지' 한 줄
+export function scoreOreum(o, prefs, transport = '렌터카') {
+  const walk = walkTotal(o), trip = fromStay(o, transport).min * 2 + walk;
+  const scene = sceneMatches(o, prefs.scene);
+  const hit = { who: o.companions.includes(prefs.who), walk: walk <= prefs.walk, time: trip <= prefs.time, scene: scene.length > 0 };
+  const score = (hit.who ? SCORE.who : 0) + (hit.walk ? SCORE.walk : 0) + (hit.time ? SCORE.time : 0)
+    + (hit.scene ? SCORE.scene + (scene.length >= 2 ? SCORE.sceneExtra : 0) : 0);
+  const parts = [];
+  if (hit.who) parts.push(WHO_PHRASE[prefs.who]);
+  if (hit.walk) parts.push(`걷기 ${walk}분 (${optionLabel('walk', prefs.walk)})`);
+  if (hit.time) parts.push(`총 ${trip}분 (${optionLabel('time', prefs.time)} 안)`);
+  if (hit.scene) parts.push(`${sceneLabel(prefs.scene)} 풍경 (${scene.join('·')})`);
+  const missed = [!hit.who && '동행', !hit.walk && '걷는 시간', !hit.time && '시간', !hit.scene && '풍경'].filter(Boolean);
+  let reason = parts.join(' · ');
+  if (!parts.length) reason = '조건에 딱 맞지는 않지만, 가까운 곳 중에서 골랐어요';
+  else if (missed.length) reason += ` · ${missed.join('·')}은 조금 달라요`;
+  return { o, score, reason, hit, walk, trip, scene };
+}
+
+// 점수가 높은 순서로 n곳 (같은 점수면 다녀오는 시간이 짧은 곳 먼저)
+export function recommend(oreums, prefs, transport = '렌터카', n = 3) {
+  return oreums.map(o => scoreOreum(o, prefs, transport))
+    .sort((a, b) => b.score - a.score || a.trip - b.trip || a.o.id - b.o.id)
+    .slice(0, n);
 }
