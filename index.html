@@ -145,6 +145,17 @@
   .two { display: flex; gap: 8px; margin-top: 8px; }
   .two .btn { margin: 0; }
 
+  /* 취향 입력 */
+  .prog { margin: 2px 0 18px; }
+  .prog .bar { height: 6px; border-radius: 3px; background: var(--line); overflow: hidden; }
+  .prog .bar i { display: block; height: 100%; background: var(--sea); border-radius: 3px; transition: width .25s; }
+  .prog .num { font-size: 13.5px; font-weight: 700; color: var(--sea-ink); margin-bottom: 6px; }
+  .qtitle { font-size: 24px; margin: 4px 0 14px; letter-spacing: -.3px; }
+  .big { display: flex; flex-direction: column; gap: 10px; margin: 6px 0 20px; }
+  .big .choice { width: 100%; min-height: 60px; text-align: left; font-size: 16.5px; padding: 12px 16px; border-radius: 16px; }
+  .big .choice small { display: block; margin-top: 2px; }
+  .reco .tag { margin-top: 6px; }
+
   /* 하단 탭 */
   .tabbar { flex: none; display: grid; grid-template-columns: repeat(4, 1fr); background: var(--white); border-top: 1px solid var(--line); padding: 6px 0 18px; }
   .tabbar[hidden] { display: none; }
@@ -212,6 +223,8 @@ const state = {
   weather: L.WEATHER.rain,
   oreums: null,           // oreums.json
   indoor: [],             // indoor.json (실내 장소 예시)
+  prefs: {},              // 취향 입력 { who, walk, time, scene }
+  prefStep: 0,
   layer: null,            // 지도 레이어: null이면 날씨 따라 (비 → 실내)
   loadError: '',
   movedOriginal: false,
@@ -269,7 +282,7 @@ function go(screen, extra = {}) {
   $screen.scrollTop = 0;
 }
 
-const TAB_OF = { today: 'today', planb: 'today', detail: 'today', map: 'map', together: 'together', me: 'me' };
+const TAB_OF = { prefs: 'today', prefsResult: 'today', today: 'today', planb: 'today', detail: 'today', map: 'map', together: 'together', me: 'me' };
 
 function render() {
   const view = VIEWS[state.screen] || VIEWS.soon;
@@ -370,6 +383,8 @@ const VIEWS = {
             <span><b>먼저 이 코스 어때요?</b><span class="small">${esc(first.stops.map(x => oreumById(x.id)?.short || x.name).join(' → '))}</span></span><span class="go">›</span></button>` : ''; })() : ''}
         ${banner ? `<p class="small" style="margin:4px 2px 0">바람은 ${esc(w.wind)} · ${esc(line.after)}</p>`
                  : `<section class="card wx"><span class="ic">${w.icon}</span><div><b>${esc(line.main)}</b><span class="small">${esc(line.after)}</span></div></section>`}
+        <button class="row" data-act="pref-start"><span style="font-size:22px">🧭</span>
+          <span><b>내 취향 알려 주기</b><span class="small">질문 4개로 맞는 오름을 골라 드려요.</span></span><span class="go">›</span></button>
         <div class="sec">원래 일정</div>
         ${state.fixed ? `
         <section class="card plan dim">
@@ -508,6 +523,40 @@ const VIEWS = {
     },
   },
 
+  prefs: {
+    html: () => {
+      const i = state.prefStep, q = L.PREF_QUESTIONS[i], last = i === L.PREF_QUESTIONS.length - 1, chosen = state.prefs[q.key];
+      return `
+        <div class="top"><button class="back" data-act="pref-back" aria-label="이전">‹</button><h1 style="font-size:17px;color:var(--ink-2);font-weight:700">내 취향 알려 주기</h1></div>
+        <div class="prog"><div class="num">${i + 1}/${L.PREF_QUESTIONS.length}</div>
+          <div class="bar" role="progressbar" aria-valuemin="1" aria-valuemax="4" aria-valuenow="${i + 1}"><i style="width:${(i + 1) * 25}%"></i></div></div>
+        <h2 class="qtitle">${esc(q.title)}</h2>
+        ${say(q.say)}
+        <div class="big">${q.options.map(o => `
+          <button class="choice ${chosen === o.value ? 'on' : ''}" data-act="pref-pick" data-v="${esc(o.value)}">${esc(o.label)}${o.hint ? `<small>${esc(o.hint)}</small>` : ''}</button>`).join('')}</div>
+        ${last ? `<button class="btn main" data-act="pref-go" ${chosen === undefined ? 'disabled' : ''}>추천 받기</button>` : ''}`;
+    },
+  },
+
+  prefsResult: {
+    html: () => {
+      const p = state.prefs, tr = state.trip.transport || '렌터카';
+      const rs = L.recommend(state.oreums, p, tr).slice(0, 5);
+      const sum = `${esc(p.who)} · ${p.walk >= 999 ? '오래 걸어도' : `${p.walk}분 안쪽`} · ${p.time >= 600 ? '하루 종일' : `${p.time / 60}시간`} · ${esc(L.sceneLabel(p.scene))}`;
+      return `
+        <div class="top"><button class="back" data-act="pref-edit" aria-label="취향 다시 고르기">‹</button><h1>이런 오름 어때요?</h1></div>
+        <p class="sub">${sum}</p>
+        ${rs.length ? say(rs.some(r => r.scene.length) ? `${rs.length}곳 골랐어요. 눌러서 지도에서 볼 수 있어요.` : `${L.sceneLabel(p.scene)}에 딱 맞는 곳은 없어요. 조건에 맞는 가까운 곳을 골랐어요.`) : `
+          <div class="hello" style="padding-top:30px">${gyul(80)}<h1 style="font-size:20px">딱 맞는 곳이 없어요</h1>
+            <p>시간을 늘리거나 걷는 시간을 조금만 늘려 보세요.</p></div>`}
+        ${rs.map(r => `
+          <button class="row reco" data-act="pref-open" data-id="${r.o.id}"><span style="font-size:22px">⛰️</span>
+            <span><b>${esc(r.o.name)}</b><span class="small">${esc(r.o.summary)}</span>
+              <span>${r.scene.map(t => `<span class="tag hot">${esc(t)}</span>`).join('')}<span class="tag">걷기 ${r.walk}분</span><span class="tag">오가는 데 ${r.trip - r.walk}분</span></span></span><span class="go">›</span></button>`).join('')}
+        <button class="btn line" data-act="pref-edit">취향 다시 고르기</button>`;
+    },
+  },
+
   soon: {
     html: () => `
       <div class="top"><h1>준비 중이에요</h1></div>
@@ -528,7 +577,7 @@ document.addEventListener('click', e => {
   else if (d.companion) { state.trip.companion = d.companion; render(); }
   else if (d.tab) go(d.tab);
   else if (d.demo === 'rain' || d.demo === 'clear') { state.weather = L.WEATHER[d.demo]; render(); }
-  else if (d.demo === 'reset') { state.trip.transport = ''; state.trip.companion = ''; state.trip.notify = null; go('hello', { errors: [], movedOriginal: false, fixed: null, weather: L.WEATHER.rain, picks: [], selected: null, listView: false, layer: null }); }
+  else if (d.demo === 'reset') { state.trip.transport = ''; state.trip.companion = ''; state.trip.notify = null; go('hello', { errors: [], movedOriginal: false, fixed: null, weather: L.WEATHER.rain, picks: [], selected: null, listView: false, layer: null, prefs: {}, prefStep: 0 }); }
   else if (d.act) ACTS[d.act]?.(d);
 });
 
@@ -549,6 +598,16 @@ const ACTS = {
   'notify-no': () => { state.trip.notify = false; go('ready'); },
   'to-today': () => go('today'),
   'to-planb': () => go('planb'),
+  'pref-start': () => go('prefs', { prefStep: 0 }),
+  'pref-back': () => state.prefStep === 0 ? go('today') : go('prefs', { prefStep: state.prefStep - 1 }),
+  'pref-pick': d => {
+    const q = L.PREF_QUESTIONS[state.prefStep], opt = q.options.find(o => String(o.value) === d.v);
+    state.prefs[q.key] = opt.value;
+    if (state.prefStep < L.PREF_QUESTIONS.length - 1) go('prefs', { prefStep: state.prefStep + 1 }); else render();
+  },
+  'pref-go': () => { if (L.prefsDone(state.prefs)) go('prefsResult'); },
+  'pref-edit': () => go('prefs', { prefStep: 0 }),
+  'pref-open': d => go('map', { layer: 'oreum', selected: Number(d.id), listView: false }),
   'reload': () => { state.loadError = ''; render(); loadOreums(); },
   'move-original': () => { state.movedOriginal = true; render(); toast('원래 일정을 오후 3시 30분으로 옮겼어요.'); },
   'open-fixed': () => go('detail', { course: state.fixed }),

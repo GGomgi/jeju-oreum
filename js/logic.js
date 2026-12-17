@@ -305,3 +305,43 @@ export function dayPlans(places, oreums, { amStart = '10:00', pmStart = '15:00',
     return pick;
   });
 }
+
+// ───────── 취향 입력 · 맞춤 추천 ─────────
+// 질문 4개. 고른 값(value)이 추천 계산에 그대로 쓰인다.
+export const PREF_QUESTIONS = [
+  { key: 'who', title: '누구와 가나요?', say: '같이 가는 사람에 맞춰 골라 드릴게요.',
+    options: [{ value: '혼자', label: '혼자' }, { value: '커플', label: '연인과' }, { value: '가족', label: '가족과' }, { value: '친구', label: '친구와' }] },
+  { key: 'walk', title: '얼마나 걸을 수 있나요?', say: '오르는 시간으로 거를게요.',
+    options: [{ value: 30, label: '가볍게', hint: '30분 안쪽' }, { value: 60, label: '적당히', hint: '1시간 안쪽' }, { value: 999, label: '오래도 좋아요', hint: '1시간 넘어도 괜찮아요' }] },
+  { key: 'time', title: '시간은 얼마나 있나요?', say: '숙소에서 오가는 시간까지 더해 볼게요.',
+    options: [{ value: 120, label: '2시간', hint: '짧게 다녀와요' }, { value: 240, label: '반나절', hint: '4시간쯤' }, { value: 600, label: '하루 종일', hint: '여유 있어요' }] },
+  { key: 'scene', title: '어떤 풍경을 보고 싶나요?', say: '마음에 드는 풍경 하나만 골라 주세요.',
+    options: [{ value: 'sun', label: '일출·노을' }, { value: 'flower', label: '억새·유채' }, { value: 'forest', label: '숲길' }, { value: 'sea', label: '바다 전망' }, { value: 'crater', label: '분화구' }] },
+];
+
+const SCENE_WORDS = { sun: ['일출', '노을'], flower: ['억새', '유채'], forest: ['숲길', '삼나무', '습지'], sea: ['바다'], crater: ['분화구'] };
+
+export function sceneLabel(value) {
+  return PREF_QUESTIONS[3].options.find(o => o.value === value)?.label ?? '';
+}
+
+// 오름이 고른 풍경과 맞는 분위기 태그 (없으면 [])
+export function sceneMatches(o, scene) {
+  const words = SCENE_WORDS[scene] || [];
+  return (o.mood_tags || []).filter(t => words.some(w => t.includes(w)));
+}
+
+export function prefsDone(prefs = {}) {
+  return PREF_QUESTIONS.every(q => prefs[q.key] !== undefined && prefs[q.key] !== null);
+}
+
+// 동행·걷는 시간·전체 시간이 맞는 오름만, 풍경이 맞는 순서로
+export function recommend(oreums, prefs, transport = '렌터카') {
+  return oreums
+    .map(o => {
+      const walk = walkTotal(o), trip = fromStay(o, transport).min * 2 + walk;
+      return { o, walk, trip, scene: sceneMatches(o, prefs.scene) };
+    })
+    .filter(r => r.o.companions.includes(prefs.who) && r.walk <= prefs.walk && r.trip <= prefs.time)
+    .sort((a, b) => (b.scene.length > 0) - (a.scene.length > 0) || b.scene.length - a.scene.length || a.trip - b.trip);
+}

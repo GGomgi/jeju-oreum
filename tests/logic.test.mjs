@@ -264,3 +264,35 @@ test('데이터: 모든 오름에 확인 필요 표시가 있고, 이름이 비�
   const base = n => n.replace(/(오름|봉|악|산)$/, '');
   assert.equal(new Set(oreums.map(o => base(o.name))).size, oreums.length);
 });
+
+// ───────── 취향 입력 · 맞춤 추천 ─────────
+test('취향: 질문은 4개이고 질문마다 버튼 선택지가 있다', () => {
+  assert.deepEqual(L.PREF_QUESTIONS.map(q => q.title), ['누구와 가나요?', '얼마나 걸을 수 있나요?', '시간은 얼마나 있나요?', '어떤 풍경을 보고 싶나요?']);
+  L.PREF_QUESTIONS.forEach(q => assert.ok(q.options.length >= 3));
+});
+
+test('취향: 네 가지를 다 골라야 끝난다', () => {
+  assert.equal(L.prefsDone({ who: '커플', walk: 60, time: 240 }), false);
+  assert.equal(L.prefsDone({ who: '커플', walk: 60, time: 240, scene: 'sea' }), true);
+});
+
+test('취향: 걷기·시간 조건을 넘는 오름은 빠진다', async () => {
+  const oreums = await loadOreums();
+  const r = L.recommend(oreums, { who: '가족', walk: 30, time: 120, scene: 'sea' });
+  assert.ok(r.length > 0);
+  r.forEach(x => { assert.ok(x.walk <= 30); assert.ok(x.trip <= 120); assert.ok(x.o.companions.includes('가족')); });
+});
+
+test('취향: 고른 풍경과 맞는 오름이 앞에 온다', async () => {
+  const oreums = await loadOreums();
+  const r = L.recommend(oreums, { who: '커플', walk: 999, time: 600, scene: 'forest' });
+  const firstMiss = r.findIndex(x => x.scene.length === 0);
+  assert.ok(r[0].scene.length > 0);
+  assert.ok(firstMiss === -1 || r.slice(firstMiss).every(x => x.scene.length === 0));
+});
+
+test('취향: 맞는 오름이 없으면 빈 목록을 준다', async () => {
+  const oreums = await loadOreums();
+  assert.deepEqual(L.recommend(oreums, { who: '가족', walk: 30, time: 120, scene: 'sea' }, '버스').filter(x => x.trip > 120), []);
+  assert.equal(L.recommend(oreums, { who: '혼자', walk: 30, time: 10, scene: 'sun' }).length, 0);
+});
