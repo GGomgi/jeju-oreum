@@ -279,7 +279,7 @@ test('취향: 네 가지를 다 골라야 끝난다', () => {
 const SAMPLE = { id: 99, name: '시험오름', location: '제주시 애월읍 봉성리', walking_minutes: 30, walking_type: '왕복', companions: ['커플', '친구'], mood_tags: ['노을', '억새'] };
 
 test('점수: 규칙표의 숫자가 코드와 같다', () => {
-  assert.deepEqual(L.SCORE, { who: 3, walk: 2, time: 2, scene: 3, sceneExtra: 1 });
+  assert.deepEqual(L.SCORE, { who: 3, walk: 2, time: 2, scene: 3, sceneExtra: 1, walkOver: -2, timeOver: -3 });
 });
 
 test('점수: 동행·체력·시간·풍경이 맞을 때마다 더해진다', () => {
@@ -288,8 +288,8 @@ test('점수: 동행·체력·시간·풍경이 맞을 때마다 더해진다', 
   assert.equal(L.scoreOreum(SAMPLE, { ...all, scene: 'flower' }).score, 3 + 2 + 2 + 3);
   assert.equal(L.scoreOreum({ ...SAMPLE, mood_tags: ['노을', '일출'] }, all).score, 3 + 2 + 2 + 3 + 1);   // 태그 2개 → +1
   assert.equal(L.scoreOreum(SAMPLE, { ...all, who: '가족' }).score, 2 + 2 + 3);    // 동행 틀림
-  assert.equal(L.scoreOreum(SAMPLE, { ...all, walk: 10 }).score, 3 + 2 + 3);       // 체력 넘음
-  assert.equal(L.scoreOreum(SAMPLE, { ...all, time: 10 }).score, 3 + 2 + 3);       // 시간 넘음
+  assert.equal(L.scoreOreum(SAMPLE, { ...all, walk: 10 }).score, 3 + 2 + 3 - 2);   // 체력 넘음 → 감점
+  assert.equal(L.scoreOreum(SAMPLE, { ...all, time: 10 }).score, 3 + 2 + 3 - 3);   // 시간 넘음 → 감점
   assert.equal(L.scoreOreum(SAMPLE, { ...all, scene: 'forest' }).score, 3 + 2 + 2); // 풍경 틀림
 });
 
@@ -334,9 +334,35 @@ test('점수: 최고 점수는 11점이고, 규칙 문서의 숫자와 같다', 
   assert.equal(L.MAX_SCORE, 11);
   const { readFile } = await import('node:fs/promises');
   const doc = await readFile(new URL('../docs/추천규칙.md', import.meta.url), 'utf8');
-  for (const [k, row] of [['who', '| 동행 |'], ['walk', '| 체력 |'], ['time', '| 시간 |'], ['scene', '| 풍경 |'], ['sceneExtra', '| 풍경 보너스 |']]) {
+  for (const [k, row] of [['who', '| 동행 |'], ['walk', '| 체력 |'], ['time', '| 시간 |'], ['scene', '| 풍경 |'], ['sceneExtra', '| 풍경 보너스 |'], ['walkOver', '| 체력 초과 |'], ['timeOver', '| 시간 초과 |']]) {
     const line = doc.split('\n').find(l => l.startsWith(row));
     assert.ok(line, row);
-    assert.match(line, new RegExp(`\\*\\*\\+${L.SCORE[k]}\\*\\*`), `${row} 점수`);
+    assert.match(line, new RegExp(`\\*\\*${L.SCORE[k] > 0 ? '\\+' : ''}${L.SCORE[k]}\\*\\*`), `${row} 점수`);
   }
+});
+
+test('점수: 오래도 좋아요는 40분 이상 걷는 곳에만 체력 점수를 준다', () => {
+  const base = { who: '커플', time: 600, scene: 'forest' };            // 풍경은 일부러 틀리게
+  assert.equal(L.scoreOreum(SAMPLE, { ...base, walk: 999 }).score, 3 + 2);                          // 30분: 체력 점수 없음, 감점도 없음
+  assert.equal(L.scoreOreum({ ...SAMPLE, walking_minutes: 60 }, { ...base, walk: 999 }).score, 3 + 2 + 2);   // 60분: +2
+});
+
+test('점수: 시간을 넘는 곳은 풍경이 맞아도 시간 안의 곳보다 앞서지 않는다 (버스·2시간)', async () => {
+  const oreums = await loadOreums();
+  const r = L.recommend(oreums, { who: '혼자', walk: 30, time: 120, scene: 'flower' }, '버스');
+  assert.ok(r[0].trip <= 120, `1위 총 ${r[0].trip}분`);
+  const inTime = L.recommend(oreums, { who: '혼자', walk: 30, time: 120, scene: 'flower' }, '버스', 99).filter(x => x.trip <= 120);
+  assert.ok(inTime.length > 0 && r[0].trip <= 120);
+});
+
+test('점수: 오래 걷는 사람에겐 짧은 오름이 1위로 나오지 않는다', async () => {
+  const oreums = await loadOreums();
+  for (const sc of ['forest', 'crater', 'sun']) {
+    const r = L.recommend(oreums, { who: '혼자', walk: 999, time: 600, scene: sc });
+    assert.ok(r[0].walk >= L.LONG_WALK_MIN, `${sc}: 1위 ${r[0].o.name} ${r[0].walk}분`);
+  }
+});
+
+test('이유: 시간을 넘으면 알려 준다', () => {
+  assert.match(L.scoreOreum(SAMPLE, { who: '커플', walk: 60, time: 10, scene: 'sun' }).reason, /시간이 더 걸려요/);
 });

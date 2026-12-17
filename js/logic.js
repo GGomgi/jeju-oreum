@@ -337,8 +337,9 @@ export function prefsDone(prefs = {}) {
 }
 
 // 점수 규칙 (docs/추천규칙.md의 표와 같은 숫자)
-export const SCORE = { who: 3, walk: 2, time: 2, scene: 3, sceneExtra: 1 };
+export const SCORE = { who: 3, walk: 2, time: 2, scene: 3, sceneExtra: 1, walkOver: -2, timeOver: -3 };
 export const MAX_SCORE = SCORE.who + SCORE.walk + SCORE.time + SCORE.scene + SCORE.sceneExtra;   // 11
+export const LONG_WALK_MIN = 40;   // '오래도 좋아요'를 고르면 이 시간 이상 걷는 곳이 맞는 곳
 
 const optionLabel = (key, value) => PREF_QUESTIONS.find(q => q.key === key).options.find(o => o.value === value)?.label ?? '';
 const WHO_PHRASE = { 혼자: '혼자 가기 좋아요', 커플: '연인과 가기 좋아요', 가족: '가족과 가기 좋아요', 친구: '친구와 가기 좋아요' };
@@ -347,18 +348,22 @@ const WHO_PHRASE = { 혼자: '혼자 가기 좋아요', 커플: '연인과 가�
 export function scoreOreum(o, prefs, transport = '렌터카') {
   const walk = walkTotal(o), trip = fromStay(o, transport).min * 2 + walk;
   const scene = sceneMatches(o, prefs.scene);
-  const hit = { who: o.companions.includes(prefs.who), walk: walk <= prefs.walk, time: trip <= prefs.time, scene: scene.length > 0 };
+  const longWalker = prefs.walk >= 999;
+  const walkOver = !longWalker && walk > prefs.walk, timeOver = trip > prefs.time;
+  const hit = { who: o.companions.includes(prefs.who), walk: longWalker ? walk >= LONG_WALK_MIN : !walkOver, time: !timeOver, scene: scene.length > 0 };
   const score = (hit.who ? SCORE.who : 0) + (hit.walk ? SCORE.walk : 0) + (hit.time ? SCORE.time : 0)
-    + (hit.scene ? SCORE.scene + (scene.length >= 2 ? SCORE.sceneExtra : 0) : 0);
+    + (hit.scene ? SCORE.scene + (scene.length >= 2 ? SCORE.sceneExtra : 0) : 0)
+    + (walkOver ? SCORE.walkOver : 0) + (timeOver ? SCORE.timeOver : 0);
   const parts = [];
   if (hit.who) parts.push(WHO_PHRASE[prefs.who]);
   if (hit.walk) parts.push(`걷기 ${walk}분 (${optionLabel('walk', prefs.walk)})`);
   if (hit.time) parts.push(`총 ${trip}분 (${optionLabel('time', prefs.time)} 안)`);
   if (hit.scene) parts.push(`${sceneLabel(prefs.scene)} 풍경 (${scene.join('·')})`);
-  const missed = [!hit.who && '동행', !hit.walk && '걷는 시간', !hit.time && '시간', !hit.scene && '풍경'].filter(Boolean);
+  const missed = [!hit.who && '동행은 조금 달라요', !hit.walk && (walkOver ? '걷는 시간이 더 길어요' : '걷는 시간이 조금 짧아요'),
+    !hit.time && '시간이 더 걸려요', !hit.scene && '풍경은 조금 달라요'].filter(Boolean);
   let reason = parts.join(' · ');
   if (!parts.length) reason = '조건에 딱 맞지는 않지만, 가까운 곳 중에서 골랐어요';
-  else if (missed.length) reason += ` · ${missed.join('·')}은 조금 달라요`;
+  else if (missed.length) reason += ` · ${missed.join(' · ')}`;
   return { o, score, reason, hit, walk, trip, scene };
 }
 
