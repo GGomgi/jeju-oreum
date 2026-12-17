@@ -36,6 +36,15 @@ test('고정 지시: 역할·후보 안에서만·말투·답의 형식이 들�
   const req = A.buildRequest({ prefs, oreums, system: p }), c = req.user.candidates[0];
   for (const k of ['trip_minutes', 'walk_minutes', 'rain_ok', 'notice', 'weather', 'candidates']) assert.ok(k in c || k in req.user || oreums.some(o => k in o), k);
   assert.ok('time' in req.user.prefs && 'walk' in req.user.prefs);
+  // 예시 답: 좋은 예는 규칙을 지키고, 나쁜 예는 일부러 길고 뻔하다
+  const ex = tag => (p.match(new RegExp(`- ${tag}[^:]*: "([^"]+)"`)) || [])[1];
+  const good1 = ex('좋은 예'), bad1 = ex('나쁜 예');
+  assert.ok(good1 && bad1, '예시 두 개가 있어야 해요');
+  assert.ok(p.includes('이렇게 쓰지 마'), '나쁜 예 표시');
+  assert.ok(good1.length <= A.REASON_MAX && !good1.includes('\n'), '좋은 예는 한 줄·80자 이하');
+  assert.ok((good1.match(/!/g) || []).length <= 1 && !/입니다|합니다|[야해자]\.|[야해자]!/.test(good1), '좋은 예는 귤이 말투');
+  assert.ok(bad1.length > A.REASON_MAX && /입니다|드릴 것/.test(bad1), '나쁜 예는 길고 딱딱하다');
+  assert.ok(!/사라봉|40분/.test(bad1), '나쁜 예에는 오름의 사실이 없다');
   // 귤이(캐릭터형) 말투 규칙
   for (const w of ['너는 귤이야', '짧은 존댓말(해요체)만', '반말', '문장 하나에는 정보 하나만', '감탄은 한 줄에 많아야 한 번', '제안', '말투 예시']) assert.ok(p.includes(w), w);
 });
