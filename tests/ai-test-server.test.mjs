@@ -10,7 +10,8 @@ import { startServer, isBlocked, ROOT } from '../server/ai-test-server.mjs';
 const run = promisify(execFile);
 const oreums = JSON.parse(await fs.readFile(path.join(ROOT, 'oreums.json'), 'utf8'));
 const body = { system: '지시', user: { prefs: { who: '커플', walk: 60, time: 240, scene: 'sun' }, candidates: oreums.map(o => ({ id: o.id })) } };
-const good = JSON.stringify({ recommendations: [4, 10, 11].map(id => ({ id, reason: '이유', course: '코스' })) });
+const item = id => ({ id, title: '제목', reason: '노을이 예뻐요. 걸어 보세요.', tip: '물을 챙겨요.', course: { depart: '출발해요.', oreum: '걸어요.', nearby: '근처에 들를 곳 정보는 아직 없어요.' } });
+const good = JSON.stringify({ recommendations: [6, 11, 12].map(item) });
 const post = (s, b) => fetch(`http://127.0.0.1:${s.address().port}/api/recommend`, { method: 'POST', body: typeof b === 'string' ? b : JSON.stringify(b) });
 
 async function withServer(opts, fn) {

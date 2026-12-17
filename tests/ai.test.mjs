@@ -8,7 +8,10 @@ const oreums = JSON.parse(await readFile(new URL('../oreums.json', import.meta.u
 const prefs = { who: '커플', walk: 60, time: 240, scene: 'sun' };
 const ON = { provider: 'proxy', endpoint: 'https://example.com/api/recommend', timeoutMs: 50, systemPromptPath: 'x.md' };
 const loadPrompt = async () => '시스템 지시';
-const good = { recommendations: [4, 10, 11].map(id => ({ id, reason: `이유 ${id}`, course: `코스 ${id}. 천천히 다녀와요.` })) };
+// 새 답의 형식: 제목 → 이유 두 문장 → 꿀팁, 코스는 출발 → 오름 → 근처
+const item = (id, over = {}) => ({ id, title: `제목 ${id}`, reason: '노을을 보기 좋아요. 천천히 걸어 보세요.', tip: '물을 챙겨요.', course: { depart: '숙소에서 출발해요.', oreum: '산책하듯 올라요.', nearby: '근처에 들를 곳 정보는 아직 없어요.' }, ...over });
+const RAIN_OK = oreums.filter(o => o.rain_ok).map(o => o.id);         // 비 오는 날 가능한 오름
+const good = { recommendations: [6, 11, 12].map(id => item(id)) };
 const reply = (body, status = 200) => async () => ({ ok: status < 400, status, text: async () => typeof body === 'string' ? body : JSON.stringify(body) });
 const run = (config, fetchImpl) => A.getRecommendations({ config, prefs, oreums, transport: '렌터카', weather: 'rain', fetchImpl, loadPrompt });
 
@@ -64,25 +67,48 @@ test('요청: 취향 답과 오름 후보 전체를 담고, 그 밖의 개인 �
 test('답 검사: 약속한 형식이면 통과한다', () => {
   const r = A.validateAnswer(good, oreums);
   assert.equal(r.ok, true);
-  assert.deepEqual(r.items.map(i => i.o.name), [oreums.find(o => o.id === 4).name, oreums.find(o => o.id === 10).name, oreums.find(o => o.id === 11).name]);
+  assert.deepEqual(r.items.map(i => i.o.name), [6, 11, 12].map(id => oreums.find(o => o.id === id).name));
 });
 
 test('답 검사: 틀린 모양은 모두 걸러 낸다', () => {
   const bad = x => A.validateAnswer(x, oreums).ok;
   const mk = list => ({ recommendations: list });
-  const one = id => ({ id, reason: '이유', course: '코스' });
+  const two = (over, id = 3) => mk([item(1), item(2), item(id, over)]);
   assert.equal(bad(null), false);
   assert.equal(bad({}), false);
-  assert.equal(bad(mk([one(1), one(2)])), false);                       // 2곳
-  assert.equal(bad(mk([one(1), one(2), one(3), one(4)])), false);       // 4곳
-  assert.equal(bad(mk([one(1), one(2), one(999)])), false);             // 목록에 없는 id
-  assert.equal(bad(mk([one(1), one(2), one(2)])), false);               // 중복
-  assert.equal(bad(mk([one(1), one(2), { ...one(3), reason: '' }])), false);
-  assert.equal(bad(mk([one(1), one(2), { ...one(3), reason: '두 줄\n입니다' }])), false);
-  assert.equal(bad(mk([one(1), one(2), { ...one(3), reason: 'ㄱ'.repeat(A.REASON_MAX + 1) }])), false);
-  assert.equal(bad(mk([one(1), one(2), { ...one(3), course: '' }])), false);
-  assert.equal(bad(mk([one(1), one(2), { ...one(3), course: 'ㄱ'.repeat(A.COURSE_MAX + 1) }])), false);
-  assert.equal(bad(mk([one(1), one(2), { id: '3', reason: '이유', course: '코스' }])), false);   // id가 글자
+  assert.equal(bad(mk([item(1), item(2)])), false);                          // 2곳
+  assert.equal(bad(mk([item(1), item(2), item(3), item(4)])), false);        // 4곳
+  assert.equal(bad(mk([item(1), item(2), item(999)])), false);               // 목록에 없는 id
+  assert.equal(bad(mk([item(1), item(2), item(2)])), false);                 // 중복
+  assert.equal(bad(mk([item(1), item(2), { ...item(3), id: '3' }])), false); // id가 글자
+  assert.equal(bad(two({ title: '' })), false);
+  assert.equal(bad(two({ title: 'ㄱ'.repeat(A.TITLE_MAX + 1) })), false);
+  assert.equal(bad(two({ title: '두 줄\n제목' })), false);
+  assert.equal(bad(two({ reason: '' })), false);
+  assert.equal(bad(two({ reason: '한 문장만 있어요.' })), false);            // 두 문장이 아님
+  assert.equal(bad(two({ reason: '첫째예요. 둘째예요. 셋째예요.' })), false);
+  assert.equal(bad(two({ reason: '두 줄이에요.\n둘째예요.' })), false);
+  assert.equal(bad(two({ reason: '가'.repeat(A.REASON_MAX) + '. 나.' })), false);
+  assert.equal(bad(two({ tip: '' })), false);
+  assert.equal(bad(two({ tip: '가'.repeat(A.TIP_MAX + 1) })), false);
+  assert.equal(bad(two({ tip: '두 줄\n꿀팁' })), false);
+  assert.equal(bad(two({ course: '문장 하나' })), false);                      // 코스가 세 칸이 아님
+  for (const k of A.COURSE_STEPS) {
+    assert.equal(bad(two({ course: { ...item(3).course, [k]: '' } })), false, `${k} 빔`);
+    assert.equal(bad(two({ course: { ...item(3).course, [k]: '가'.repeat(A.STEP_MAX + 1) } })), false, `${k} 김`);
+  }
+  assert.equal(A.COURSE_STEPS.join('>'), 'depart>oreum>nearby');             // 출발 → 오름 → 근처
+});
+
+test('답 검사: 비 오는 날에는 비 오는 날 가능한 오름만 통과한다', () => {
+  assert.ok(RAIN_OK.length >= 3);
+  const pick = ids => ({ recommendations: ids.map(id => item(id)) });
+  const notOk = oreums.find(o => !o.rain_ok).id;
+  assert.equal(A.validateAnswer(pick(RAIN_OK.slice(0, 3)), oreums, { weather: 'rain' }).ok, true);
+  const r = A.validateAnswer(pick([RAIN_OK[0], RAIN_OK[1], notOk]), oreums, { weather: 'rain' });
+  assert.equal(r.ok, false);
+  assert.match(r.error, /비 오는 날/);
+  assert.equal(A.validateAnswer(pick([RAIN_OK[0], RAIN_OK[1], notOk]), oreums, { weather: 'clear' }).ok, true);   // 맑은 날은 제한 없음
 });
 
 test('답 읽기: 코드 블록으로 감싸 와도 읽는다', () => {
@@ -117,8 +143,8 @@ test('AI가 실패하면 규칙 추천으로 대신한다 (서버 오류·끊김
     '서버 오류 500': reply('', 500),
     '네트워크 끊김': async () => { throw new TypeError('fetch failed'); },
     'JSON 아님': reply('죄송하지만 답할 수 없어요'),
-    '목록에 없는 오름': reply({ recommendations: [1, 2, 999].map(id => ({ id, reason: 'a', course: 'b' })) }),
-    '2곳만': reply({ recommendations: [1, 2].map(id => ({ id, reason: 'a', course: 'b' })) }),
+    '목록에 없는 오름': reply({ recommendations: [1, 2, 999].map(id => item(id)) }),
+    '2곳만': reply({ recommendations: [1, 2].map(id => item(id)) }),
     '늦음(시간 초과)': (url, init) => new Promise((_, rej) => init.signal.addEventListener('abort', () => rej(Object.assign(new Error('abort'), { name: 'AbortError' })))),
   };
   for (const [name, f] of Object.entries(cases)) {
@@ -140,4 +166,57 @@ test('.gitignore: 비밀 파일은 막고, 앱이 쓰는 config.js는 막지 않
   for (const w of ['.env', '.env.*', '*.key', '*.pem', 'secrets.*', '*secret*', 'config.local.js', '.claude/settings.local.json']) assert.ok(lines.includes(w), w);
   // config.js·index.html 등은 GitHub Pages가 불러가야 하므로 무시하면 앱이 깨진다
   for (const f of ['config.js', 'index.html', 'oreums.json', 'indoor.json', 'js', 'prompts']) assert.ok(!lines.some(l => l === f || l === f + '/' || l === '/' + f), `${f}를 무시하면 안 돼요`);
+});
+
+test('고정 지시: 답의 형식(제목→이유 두 문장→꿀팁, 출발→오름→근처)과 새 규칙이 들어 있다', async () => {
+  const p = await readFile(new URL('../prompts/system-prompt.md', import.meta.url), 'utf8');
+  for (const w of ['제목 한 줄 → 이유 두 문장 → 꿀팁 한 줄', '출발 → 오름 → 근처 들를 곳', '"title"', '"tip"', '"depart"', '"nearby"', '정확히 두 문장',
+    '# 비 오는 날', '`rain_ok`가 `true`인 오름만 고른다', '# 확인 필요 정보', '`unverified`', '글에는 쓰지 않는다', '근처에 들를 곳 정보는 아직 없어요.']) assert.ok(p.includes(w), w);
+  // 제목·이유·꿀팁 순서
+  assert.ok(p.indexOf('"title"') < p.indexOf('"reason"') && p.indexOf('"reason"') < p.indexOf('"tip"') && p.indexOf('"tip"') < p.indexOf('"course"'));
+  // 한 곳 전체 예시는 앱의 답 검사를 통과한다
+  const ex = JSON.parse(p.match(/^\{"id": 12.*\}$/m)[0]);
+  assert.equal(A.checkItem(ex, oreums.find(o => o.id === ex.id)), '');
+  assert.ok(RAIN_OK.includes(ex.id));
+  // 예시 글에는 확인 필요 숫자가 없다
+  assert.ok(!/\d/.test(ex.reason + ex.tip + Object.values(ex.course).join('')));
+  assert.ok(!/\d/.test(p.match(/- 좋은 예[^:]*: "([^"]+)"/)[1]));
+});
+
+test('고정 지시: 동행별 규칙(가족·커플·혼자·친구)을 순서대로 말한다', async () => {
+  const p = await readFile(new URL('../prompts/system-prompt.md', import.meta.url), 'utf8');
+  const sec = p.slice(p.indexOf('# 동행별로 먼저 말할 것'), p.indexOf('# 말투'));
+  const line = k => sec.split('\n').find(l => l.startsWith(`- \`${k}\``));
+  const want = { 가족: ['안전', '쉬는 곳', '힘들지'], 커플: ['노을', '사진', '분위기'], 혼자: ['조용히', '안전 팁'], 친구: ['즐길 거리', '먹을 곳'] };
+  for (const [k, words] of Object.entries(want)) {
+    const l = line(k); assert.ok(l, `${k} 규칙`);
+    let at = -1; for (const w of words) { const i = l.indexOf(w); assert.ok(i > at, `${k}: ${w}가 순서대로`); at = i; }
+  }
+  // prefs.who의 실제 값과 이름이 같다
+  assert.deepEqual(['가족', '커플', '혼자', '친구'].filter(k => !line(k)), []);
+  assert.ok(sec.includes('근거가 없는 주제는 사실처럼 말하지 않는다'));
+});
+
+test('요청: 후보마다 확인 필요(unverified)와 근처 들를 곳(nearby)을 담는다', async () => {
+  const indoor = JSON.parse(await readFile(new URL('../indoor.json', import.meta.url), 'utf8'));
+  const req = A.buildRequest({ prefs, oreums, weather: 'rain', system: 's', indoor });
+  for (const c of req.user.candidates) { assert.ok(Array.isArray(c.unverified) && c.unverified.length > 0, c.name); assert.ok(Array.isArray(c.nearby)); }
+  const withNearby = req.user.candidates.filter(c => c.nearby.length);
+  assert.ok(withNearby.length > 0, '근처 실내 장소가 있는 오름이 있어야 해요');
+  const names = new Set(indoor.map(i => i.name));
+  withNearby.forEach(c => c.nearby.forEach(n => { assert.ok(names.has(n.name)); assert.deepEqual(Object.keys(n), ['name', 'kind']); assert.ok(c.nearby.length <= 3); }));
+  // indoor를 안 주면 nearby는 비어 있다 (AI는 '정보는 아직 없어요'라고 쓴다)
+  assert.ok(A.buildRequest({ prefs, oreums, system: 's' }).user.candidates.every(c => c.nearby.length === 0));
+  assert.ok(!('check_needed' in req.user.candidates[0]));
+});
+
+test('비 오는 날 AI가 비 오는 날 불가한 오름을 고르면 규칙 추천으로 대신한다', async () => {
+  const notOk = oreums.find(o => !o.rain_ok).id;
+  const answer = { recommendations: [RAIN_OK[0], RAIN_OK[1], notOk].map(id => item(id)) };
+  const r = await run(ON, reply(answer));
+  assert.equal(r.source, 'rules');
+  assert.match(r.note, /읽지 못했어요/);
+  const rainOk = await run(ON, reply({ recommendations: RAIN_OK.slice(0, 3).map(id => item(id)) }));
+  assert.equal(rainOk.source, 'ai');
+  assert.ok(rainOk.items.every(i => i.title && i.tip && i.course.depart && i.course.nearby));
 });

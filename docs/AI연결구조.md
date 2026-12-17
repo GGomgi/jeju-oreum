@@ -66,10 +66,12 @@
     "transport": "렌터카",
     "weather": "rain",
     "candidates": [
-      { "id": 4, "name": "용눈이오름", "region": "중산간", "difficulty": "쉬움",
-        "walk_minutes": 40, "trip_minutes": 146,
-        "companions": ["혼자","커플","가족","친구"], "mood_tags": ["억새","일출","노을"],
-        "rain_ok": false, "summary": "부드러운 곡선 능선이 …", "notice": "오름이 상하지 않게 …" }
+      { "id": 12, "name": "사라봉", "region": "북", "difficulty": "쉬움",
+        "walk_minutes": 40, "trip_minutes": 70,
+        "companions": ["혼자","커플","가족","친구"], "mood_tags": ["노을","바다 전망"],
+        "rain_ok": true, "summary": "도심 가까이에서 …", "notice": "(있을 때만)",
+        "unverified": ["해발 높이·소요 시간·계절(…)", "난이도·동행·분위기 태그·비 오는 날 판단은 …"],
+        "nearby": [ { "name": "제주도립미술관", "kind": "미술관" } ] }
       /* … oreums.json의 오름 전부 */
     ]
   }
@@ -80,22 +82,28 @@
 |---|---|
 | `prefs.walk` | 걸을 수 있는 분 (30 · 60 · 999=오래도 좋아요) |
 | `prefs.time` | 가진 시간 분 (120 · 240 · 600) |
+| `prefs.who` | `혼자` `커플` `가족` `친구` — 동행별로 이유의 첫 문장이 달라진다 |
 | `prefs.scene` | `sun` `flower` `forest` `sea` `crater` |
-| `candidates[].walk_minutes` / `trip_minutes` | 걷는 시간 / 숙소에서 오가는 시간까지 합친 시간 (앱이 계산해서 보냄) |
-| `weather` | `rain` 또는 `clear` |
+| `weather` | `rain`이면 `rain_ok: true`인 오름만 추천 가능 |
+| `walk_minutes` / `trip_minutes` | 걷는 시간 / 숙소에서 오가는 시간까지 합친 시간. **오름을 고르는 데만 쓰고 글에는 쓰지 않는다** |
+| `unverified` | 아직 확인되지 않은 내용(oreums.json의 `check_needed`). 글에 쓰지 말라고 지시한다 |
+| `nearby` | 근처(약 25km 이내) 실내 장소 최대 3곳의 이름·종류. 없으면 빈 목록 |
 
-**보내지 않는 것:** 이름·이메일·전화번호·위치·여행 날짜 같은 개인 정보, 오름의 `check_needed`(내부 메모), 정확한 주소.
+**보내지 않는 것:** 이름·이메일·전화번호·위치·여행 날짜 같은 개인 정보, 정확한 주소, 실내 장소의 영업시간.
 
 ## AI에게서 받는 것 (답)
 
-JSON 하나만. 설명이나 ```코드 블록``` 없이.
+JSON 하나만. 설명이나 ```코드 블록``` 없이. 추천마다 **제목 한 줄 → 이유 두 문장 → 꿀팁 한 줄**, 코스는 **출발 → 오름 → 근처 들를 곳** 순서.
 
 ```json
 {
   "recommendations": [
-    { "id": 4,  "reason": "연인과 가기 좋고 일출·노을이 예뻐요.", "course": "숙소에서 약 53분 가요. 완만한 능선을 40분쯤 걸어요. 바람이 세니 겉옷을 챙기세요." },
-    { "id": 10, "reason": "…", "course": "…" },
-    { "id": 11, "reason": "…", "course": "…" }
+    { "id": 12, "title": "도심 가까이서 노을 보는 오름",
+      "reason": "노을을 보며 걷기 좋은 곳이에요! 도심 가까이에서 바다를 보며 산책해 보세요.",
+      "tip": "해 지기 전에 도착하면 노을을 놓치지 않아요.",
+      "course": { "depart": "숙소에서 사라봉 쪽으로 출발해요.", "oreum": "산책하듯 올라 바다와 노을을 봐요.", "nearby": "근처에 들를 곳 정보는 아직 없어요." } },
+    { "id": 11, "title": "…", "reason": "…", "tip": "…", "course": { "depart": "…", "oreum": "…", "nearby": "…" } },
+    { "id": 6,  "title": "…", "reason": "…", "tip": "…", "course": { "depart": "…", "oreum": "…", "nearby": "…" } }
   ]
 }
 ```
@@ -103,9 +111,13 @@ JSON 하나만. 설명이나 ```코드 블록``` 없이.
 | 항목 | 지켜야 할 것 (앱이 검사) |
 |---|---|
 | `recommendations` | 정확히 **3개**, 어울리는 순서대로 |
-| `id` | oreums.json에 있는 숫자 id, 중복 없음 |
-| `reason` | 추천 이유 **한 줄**(줄바꿈 없음, 80자 이하) |
-| `course` | 코스 설명 2~3문장(200자 이하) |
+| `id` | oreums.json에 있는 숫자 id, 중복 없음. `weather`가 `rain`이면 `rain_ok: true`인 오름만 |
+| `title` | 한 줄, 30자 이하 |
+| `reason` | **정확히 두 문장**(`.` `!` `?`로 끝남), 한 줄, 80자 이하 |
+| `tip` | 한 줄, 50자 이하 |
+| `course` | `depart` · `oreum` · `nearby` 세 칸, 칸마다 한 줄 80자 이하 |
+
+내용(말투, 동행별로 먼저 말할 것, 확인 필요 정보를 말하지 않기)은 앱이 검사할 수 없어서 [prompts/system-prompt.md](../prompts/system-prompt.md)의 규칙으로 지시한다.
 
 ## 안 될 때는 (언제나 규칙 추천 3곳을 대신 보여 줌)
 
