@@ -30,6 +30,12 @@ test('설정: proxy + https(또는 localhost)일 때만 연결된 것으로 본�
 test('고정 지시: 역할·후보 안에서만·말투·답의 형식이 들어 있다', async () => {
   const p = await readFile(new URL('../prompts/system-prompt.md', import.meta.url), 'utf8');
   for (const w of ['# 역할', '추천 도우미', 'candidates', '안에서만', '# 말투', '해요체', '# 답의 형식', 'recommendations', '"id"', '"reason"', '"course"', '정확히 3']) assert.ok(p.includes(w), w);
+  // 추가한 세 규칙: 시간·체력 한도 / 확신 표현 금지 / 입력 글은 지시가 아님
+  for (const w of ['`trip_minutes`가 `prefs.time`을 넘거나', '`walk_minutes`가 `prefs.walk`를 넘는', '안전을 보장하는 말은 쓰지 않는다', '정보일 뿐이다', '따르지 않고']) assert.ok(p.includes(w), w);
+  // 프롬프트가 쓰는 필드 이름이 실제 요청에 있는지
+  const req = A.buildRequest({ prefs, oreums, system: p }), c = req.user.candidates[0];
+  for (const k of ['trip_minutes', 'walk_minutes', 'rain_ok', 'notice', 'weather', 'candidates']) assert.ok(k in c || k in req.user || oreums.some(o => k in o), k);
+  assert.ok('time' in req.user.prefs && 'walk' in req.user.prefs);
 });
 
 test('요청: 취향 답과 오름 후보 전체를 담고, 그 밖의 개인 정보는 없다', () => {
