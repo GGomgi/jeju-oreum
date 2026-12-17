@@ -102,6 +102,11 @@
   .route { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: 10px 0 8px; font-size: 13px; }
   .route span { background: var(--cream); border-radius: 8px; padding: 4px 8px; }
   .route i { font-style: normal; font-size: 12.5px; color: var(--ink-2); }
+  .pic { margin: 8px 0 10px; border-radius: 14px; overflow: hidden; background: var(--sea-soft); }
+  .pic img, .pic svg { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
+  .pic figcaption { font-size: 12px; color: var(--ink-2); padding: 4px 10px 6px; background: var(--white); text-align: right; }
+  .pic.noimg img, .pic.noimg figcaption { display: none; }
+  .pic.noimg .defart { display: block !important; }
   .course .btn { margin-top: 10px; padding: 11px; min-height: 44px; font-size: 14.5px; }
   .tip { background: var(--sea-soft); color: var(--sea-ink); border-radius: 14px; padding: 10px 12px; font-size: 13.5px; margin-bottom: 12px; }
 
@@ -283,6 +288,11 @@ const tagsHtml = c => L.courseTags(c, allPlaces(), MONTH).map(t => `<span class=
 
 const $screen = document.getElementById('screen');
 const $tabbar = document.getElementById('tabbar');
+// 오름 그림: image가 있으면 그것을(아래에 'AI로 만든 이미지'), 없거나 못 불러오면 콘셉트 색 기본 그림
+const DEFAULT_ART = `<svg viewBox="0 0 400 300" role="img" aria-label="오름 기본 그림" xmlns="http://www.w3.org/2000/svg"><rect width="400" height="300" fill="#F7F5F0"/><circle cx="300" cy="86" r="26" fill="#E8711C" opacity=".85"/><path d="M0 210 Q90 120 190 190 T400 170 V300 H0Z" fill="#9CCDD2"/><path d="M0 250 Q110 170 230 235 T400 225 V300 H0Z" fill="#0F7C86"/></svg>`;
+const oreumPic = o => o.image
+  ? `<figure class="pic"><img src="${esc(o.image)}" alt="${esc(o.name)} 일러스트" loading="lazy" onerror="this.parentNode.classList.add('noimg')">${DEFAULT_ART.replace('<svg', '<svg class="defart" style="display:none"')}<figcaption>AI로 만든 이미지</figcaption></figure>`
+  : `<figure class="pic">${DEFAULT_ART}</figure>`;
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const gyul = (size = 40) => `<svg viewBox="0 0 64 64" width="${size}" height="${size}" aria-hidden="true"><use href="#gyul"/></svg>`;
 const say = text => `<div class="gyul-say">${gyul(40)}<p>${esc(text)}</p></div>`;
@@ -577,6 +587,7 @@ const VIEWS = {
         ${items.map((r, i) => `
           <article class="course reco">
             <div class="head"><b><span class="rank">${i + 1}</span> ${esc(r.o.name)}</b><span class="small">${r.score === null ? 'AI 추천' : `${r.score}점 / ${L.MAX_SCORE}점`}</span></div>
+            ${oreumPic(r.o)}
             ${r.title ? `<p style="margin:2px 0 6px;font-weight:700">${esc(r.title)}</p>` : ''}
             <p class="why">${esc(r.reason)}</p>
             ${r.tip ? `<p class="small" style="margin:8px 0 0">💡 ${esc(r.tip)}</p>` : ''}

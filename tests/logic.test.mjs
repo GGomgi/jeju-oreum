@@ -401,3 +401,20 @@ test('결과 복사 글: AI 추천은 한 줄 제목을 이유로 쓰고, 이름
   // 데이터의 오르는 시간 글을 그대로 쓴다 (편도/왕복을 바꾸지 않는다)
   assert.match(L.recommendShareText(ai), new RegExp(`오르는 시간: ${o.walking_time}`));
 });
+
+test('오름 그림: image는 images/ 안의 실제 파일이고 이름 규칙(영어 소문자와 -)을 지키며, 없는 오름은 기본 그림을 쓴다', async () => {
+  const fs = await import('node:fs');
+  const list = JSON.parse(fs.readFileSync(new URL('../oreums.json', import.meta.url), 'utf8'));
+  const withImg = list.filter(o => o.image);
+  assert.equal(withImg.length, 20);
+  const seen = new Set();
+  for (const o of withImg) {
+    assert.match(o.image, /^images\/[a-z-]+\.png$/, o.name);
+    assert.ok(fs.existsSync(new URL('../' + o.image, import.meta.url)), `${o.name}: ${o.image} 파일이 없음`);
+    assert.ok(!seen.has(o.image), `${o.image} 중복`); seen.add(o.image);
+  }
+  assert.deepEqual(list.filter(o => !o.image).map(o => o.name), ['노꼬메오름', '저지오름', '산굼부리']);
+  const html = fs.readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  assert.ok(html.includes('AI로 만든 이미지'));
+  assert.ok(html.includes('DEFAULT_ART') && html.includes('#F7F5F0') && html.includes('#0F7C86'));
+});
