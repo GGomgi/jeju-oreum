@@ -257,3 +257,10 @@ test('데이터: 지역·난이도가 골고루 있다', async () => {
   for (const l of ['쉬움', '보통', '어려움']) assert.ok(oreums.some(o => o.difficulty === l), l);
   assert.ok(oreums.some(o => o.rain_ok) && oreums.some(o => !o.rain_ok));
 });
+
+test('데이터: 모든 오름에 확인 필요 표시가 있고, 이름이 비슷한 것끼리 겹치지 않는다', async () => {
+  const oreums = await loadOreums();
+  oreums.forEach(o => assert.ok(Array.isArray(o.check_needed) && o.check_needed.length >= 2, o.name));
+  const base = n => n.replace(/(오름|봉|악|산)$/, '');
+  assert.equal(new Set(oreums.map(o => base(o.name))).size, oreums.length);
+});
