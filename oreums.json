@@ -8,9 +8,28 @@
     "walking_time": "정상까지 편도 약 30분",
     "walking_minutes": 30,
     "walking_type": "편도",
-    "best_seasons": ["겨울(해돋이)", "봄(유채꽃)"],
+    "best_seasons": [
+      "겨울(해돋이)",
+      "봄(유채꽃)"
+    ],
     "story": "바다에서 솟은 분화구가 성곽 같아 '성산', 해돋이가 고와 '일출봉'이라 불렀느니라.",
-    "notice": null
+    "notice": null,
+    "region": "동",
+    "difficulty": "보통",
+    "companions": [
+      "혼자",
+      "커플",
+      "가족",
+      "친구"
+    ],
+    "mood_tags": [
+      "일출",
+      "바다 전망",
+      "유채"
+    ],
+    "rain_ok": false,
+    "rain_note": "계단이 미끄럽고, 안개가 끼면 바다가 안 보여요.",
+    "summary": "바다 위로 솟은 분화구에서 제주의 해돋이를 보는 대표 명소예요."
   },
   {
     "id": 2,
@@ -21,9 +40,27 @@
     "walking_time": "정상까지 왕복 약 1시간",
     "walking_minutes": 60,
     "walking_type": "왕복",
-    "best_seasons": ["가을(억새)", "정월대보름 무렵(들불축제)"],
+    "best_seasons": [
+      "가을(억새)",
+      "정월대보름 무렵(들불축제)"
+    ],
     "story": "저녁 하늘의 외로운 샛별 같다 해서 '새별'이라 하는데, 옛날 최영 장군이 목호의 난을 잠재운 곳이라 전해 오느니라.",
-    "notice": null
+    "notice": null,
+    "region": "중산간",
+    "difficulty": "보통",
+    "companions": [
+      "커플",
+      "가족",
+      "친구"
+    ],
+    "mood_tags": [
+      "억새",
+      "노을",
+      "분화구"
+    ],
+    "rain_ok": false,
+    "rain_note": "흙길이라 비 온 뒤엔 미끄러워요.",
+    "summary": "가을엔 억새가 능선을 덮고, 해 질 녘 노을이 예쁜 서쪽의 대표 오름이에요."
   },
   {
     "id": 3,
@@ -34,9 +71,27 @@
     "walking_time": "정상까지 왕복 약 50분",
     "walking_minutes": 50,
     "walking_type": "왕복",
-    "best_seasons": ["가을(억새)", "봄(탐방로 야생화)"],
+    "best_seasons": [
+      "가을(억새)",
+      "봄(탐방로 야생화)"
+    ],
     "story": "꼭대기 분화구가 달처럼 둥글어 '달랑쉬'라 불렀고, 기슭의 다랑쉬굴에는 4·3의 아픔이 서려 있느니라.",
-    "notice": null
+    "notice": null,
+    "region": "중산간",
+    "difficulty": "보통",
+    "companions": [
+      "혼자",
+      "커플",
+      "친구"
+    ],
+    "mood_tags": [
+      "억새",
+      "분화구",
+      "한라산 전망"
+    ],
+    "rain_ok": false,
+    "rain_note": "오르막 흙길이 미끄러워요.",
+    "summary": "깊은 분화구가 인상적이고, 정상에서 동쪽 오름들이 한눈에 보여요."
   },
   {
     "id": 4,
@@ -47,9 +102,28 @@
     "walking_time": "정상까지 왕복 약 40분",
     "walking_minutes": 40,
     "walking_type": "왕복",
-    "best_seasons": ["가을(억새)", "일출·일몰 무렵"],
+    "best_seasons": [
+      "가을(억새)",
+      "일출·일몰 무렵"
+    ],
     "story": "용이 누웠다 하늘로 오른 자리 같다 해서 '용눈이'라 하는데, 부드러운 곡선이 사진가들 마음을 사로잡느니라.",
-    "notice": "오름이 상하지 않게 길 따라서만 걷고, 쓰레기는 도로 가져가거라. 바람 세고 그늘이 없으니 모자와 겉옷도 챙기거라."
+    "notice": "오름이 상하지 않게 길 따라서만 걷고, 쓰레기는 도로 가져가거라. 바람 세고 그늘이 없으니 모자와 겉옷도 챙기거라.",
+    "region": "중산간",
+    "difficulty": "쉬움",
+    "companions": [
+      "혼자",
+      "커플",
+      "가족",
+      "친구"
+    ],
+    "mood_tags": [
+      "억새",
+      "일출",
+      "노을"
+    ],
+    "rain_ok": false,
+    "rain_note": "그늘이 없고 바람이 세서 비 오는 날엔 힘들어요.",
+    "summary": "부드러운 곡선 능선이 예뻐서 사진 찍기 좋은 오름이에요."
   },
   {
     "id": 5,
@@ -60,9 +134,27 @@
     "walking_time": "정상까지 왕복 약 1시간",
     "walking_minutes": 60,
     "walking_type": "왕복",
-    "best_seasons": ["가을(억새)", "늦봄(초록 능선)"],
+    "best_seasons": [
+      "가을(억새)",
+      "늦봄(초록 능선)"
+    ],
     "story": "분화구 셋과 봉우리 여섯이 물결처럼 이어져 '오름의 여왕'이라 하는데, 이웃한 모지오름·장자오름과 한 가족처럼 지낸다고 하느니라.",
-    "notice": null
+    "notice": null,
+    "region": "중산간",
+    "difficulty": "보통",
+    "companions": [
+      "혼자",
+      "커플",
+      "친구"
+    ],
+    "mood_tags": [
+      "억새",
+      "초록 능선",
+      "분화구"
+    ],
+    "rain_ok": false,
+    "rain_note": "능선이 열려 있어 바람과 비를 그대로 맞아요.",
+    "summary": "세 개의 분화구가 이어진 능선을 걷는, 억새 명소예요."
   },
   {
     "id": 6,
@@ -73,8 +165,541 @@
     "walking_time": "정상 둘레까지 왕복 약 20분",
     "walking_minutes": 20,
     "walking_type": "왕복",
-    "best_seasons": ["가을(억새)", "봄(새순이 돋는 초록 분화구)"],
+    "best_seasons": [
+      "가을(억새)",
+      "봄(새순이 돋는 초록 분화구)"
+    ],
     "story": "이웃 오름 가족 가운데 어른격이라 '아부(아버지)오름'이라 전해 오는데, 둥글고 넓은 분화구를 삼나무가 둘러서 있느니라.",
+    "notice": null,
+    "region": "중산간",
+    "difficulty": "쉬움",
+    "companions": [
+      "혼자",
+      "커플",
+      "가족",
+      "친구"
+    ],
+    "mood_tags": [
+      "분화구",
+      "숲길",
+      "삼나무"
+    ],
+    "rain_ok": true,
+    "rain_note": "분화구 둘레길이 완만하고 짧아서 비 그친 뒤에도 가볍게 다녀와요.",
+    "summary": "둥글고 넓은 분화구를 삼나무가 둘러싼, 20분이면 다녀오는 오름이에요."
+  },
+  {
+    "id": 7,
+    "name": "거문오름",
+    "location": "제주시 조천읍 선흘리",
+    "elevation_m": 456,
+    "relative_height_m": null,
+    "walking_time": "분화구 코스 왕복 약 90분",
+    "walking_minutes": 90,
+    "walking_type": "왕복",
+    "best_seasons": [
+      "여름(숲)",
+      "가을(단풍)"
+    ],
+    "region": "중산간",
+    "difficulty": "보통",
+    "companions": [
+      "혼자",
+      "커플",
+      "친구"
+    ],
+    "mood_tags": [
+      "숲길",
+      "분화구",
+      "세계유산"
+    ],
+    "rain_ok": true,
+    "rain_note": "숲이 우거져 비를 덜 맞아요. 우비는 챙기세요.",
+    "summary": "울창한 숲과 분화구 길을 해설과 함께 걷는, 세계자연유산 오름이에요.",
+    "notice": "탐방 예약이 필요해요. 가기 전에 예약 가능한지 확인해 주세요."
+  },
+  {
+    "id": 8,
+    "name": "백약이오름",
+    "location": "서귀포시 표선면 성읍리",
+    "elevation_m": 356,
+    "relative_height_m": null,
+    "walking_time": "정상까지 왕복 약 30분",
+    "walking_minutes": 30,
+    "walking_type": "왕복",
+    "best_seasons": [
+      "가을(억새)"
+    ],
+    "region": "중산간",
+    "difficulty": "쉬움",
+    "companions": [
+      "혼자",
+      "커플",
+      "가족",
+      "친구"
+    ],
+    "mood_tags": [
+      "억새",
+      "분화구",
+      "한라산 전망"
+    ],
+    "rain_ok": false,
+    "rain_note": "정상부가 트여 있어 비바람을 그대로 맞아요.",
+    "summary": "계단 없이 완만하게 오르는, 억새와 분화구가 예쁜 오름이에요.",
     "notice": null
+  },
+  {
+    "id": 9,
+    "name": "높은오름",
+    "location": "제주시 구좌읍 송당리 (높은오름)",
+    "elevation_m": 405,
+    "relative_height_m": null,
+    "walking_time": "정상까지 왕복 약 50분",
+    "walking_minutes": 50,
+    "walking_type": "왕복",
+    "best_seasons": [
+      "가을(억새)"
+    ],
+    "region": "중산간",
+    "difficulty": "보통",
+    "companions": [
+      "혼자",
+      "커플",
+      "친구"
+    ],
+    "mood_tags": [
+      "억새",
+      "전망",
+      "숲길"
+    ],
+    "rain_ok": false,
+    "rain_note": "오르막이 흙길이라 비 온 뒤엔 미끄러워요.",
+    "summary": "숲길을 지나 정상에 서면 동쪽 오름들이 파도처럼 펼쳐져요.",
+    "notice": null
+  },
+  {
+    "id": 10,
+    "name": "금오름",
+    "location": "제주시 한림읍 금악리",
+    "elevation_m": 427,
+    "relative_height_m": null,
+    "walking_time": "정상까지 왕복 약 30분",
+    "walking_minutes": 30,
+    "walking_type": "왕복",
+    "best_seasons": [
+      "가을(억새)",
+      "여름(초록)"
+    ],
+    "region": "서",
+    "difficulty": "쉬움",
+    "companions": [
+      "혼자",
+      "커플",
+      "가족",
+      "친구"
+    ],
+    "mood_tags": [
+      "노을",
+      "분화구 호수",
+      "바다 전망"
+    ],
+    "rain_ok": false,
+    "rain_note": "능선 바람이 세서 비 오는 날엔 위험할 수 있어요.",
+    "summary": "분화구에 물이 고인 호수가 있고, 서쪽 바다로 지는 노을이 예뻐요.",
+    "notice": null
+  },
+  {
+    "id": 11,
+    "name": "도두봉",
+    "location": "제주시 도두동",
+    "elevation_m": 65,
+    "relative_height_m": null,
+    "walking_time": "정상까지 왕복 약 20분",
+    "walking_minutes": 20,
+    "walking_type": "왕복",
+    "best_seasons": [
+      "봄(무지개 해안도로)",
+      "겨울(일몰)"
+    ],
+    "region": "북",
+    "difficulty": "쉬움",
+    "companions": [
+      "혼자",
+      "커플",
+      "가족",
+      "친구"
+    ],
+    "mood_tags": [
+      "바다 전망",
+      "노을",
+      "비행기"
+    ],
+    "rain_ok": true,
+    "rain_note": "낮고 길이 잘 닦여 있어서 비 그친 뒤 잠깐 다녀오기 좋아요.",
+    "summary": "공항 가까이에서 바다와 비행기를 함께 보는, 가장 가볍게 오르는 오름이에요.",
+    "notice": null
+  },
+  {
+    "id": 12,
+    "name": "사라봉",
+    "location": "제주시 건입동",
+    "elevation_m": 148,
+    "relative_height_m": null,
+    "walking_time": "정상까지 왕복 약 40분",
+    "walking_minutes": 40,
+    "walking_type": "왕복",
+    "best_seasons": [
+      "겨울(일몰)",
+      "봄(벚꽃)"
+    ],
+    "region": "북",
+    "difficulty": "쉬움",
+    "companions": [
+      "혼자",
+      "커플",
+      "가족",
+      "친구"
+    ],
+    "mood_tags": [
+      "노을",
+      "바다 전망",
+      "산책길"
+    ],
+    "rain_ok": true,
+    "rain_note": "산책로가 포장돼 있어서 비 그친 뒤에도 걷기 편해요.",
+    "summary": "도심 가까이에서 바다와 노을을 보는 산책 오름이에요.",
+    "notice": null
+  },
+  {
+    "id": 13,
+    "name": "송악산",
+    "location": "서귀포시 대정읍 상모리",
+    "elevation_m": 104,
+    "relative_height_m": null,
+    "walking_time": "둘레길 왕복 약 60분",
+    "walking_minutes": 60,
+    "walking_type": "왕복",
+    "best_seasons": [
+      "봄(유채)",
+      "가을"
+    ],
+    "region": "남",
+    "difficulty": "쉬움",
+    "companions": [
+      "혼자",
+      "커플",
+      "가족",
+      "친구"
+    ],
+    "mood_tags": [
+      "바다 전망",
+      "해안 절벽",
+      "산방산 전망"
+    ],
+    "rain_ok": false,
+    "rain_note": "바닷바람이 거세서 비바람이 불면 걷기 힘들어요.",
+    "summary": "절벽 아래로 푸른 바다와 섬들이 이어지는 둘레길을 걷는 오름이에요.",
+    "notice": "정상부는 출입이 제한돼 있어서 둘레길로 다녀와요."
+  },
+  {
+    "id": 14,
+    "name": "군산오름",
+    "location": "서귀포시 안덕면 광평리",
+    "elevation_m": 334,
+    "relative_height_m": null,
+    "walking_time": "정상까지 왕복 약 30분",
+    "walking_minutes": 30,
+    "walking_type": "왕복",
+    "best_seasons": [
+      "겨울(일출·일몰)"
+    ],
+    "region": "남",
+    "difficulty": "보통",
+    "companions": [
+      "혼자",
+      "커플",
+      "친구"
+    ],
+    "mood_tags": [
+      "일출",
+      "노을",
+      "한라산·바다 전망"
+    ],
+    "rain_ok": false,
+    "rain_note": "계단이 가팔라서 젖었을 땐 미끄러워요.",
+    "summary": "짧게 오르는 데 비해, 한라산과 바다가 한꺼번에 보이는 전망이 좋아요.",
+    "notice": null
+  },
+  {
+    "id": 15,
+    "name": "지미봉",
+    "location": "제주시 구좌읍 종달리 (지미봉)",
+    "elevation_m": 165,
+    "relative_height_m": null,
+    "walking_time": "정상까지 왕복 약 40분",
+    "walking_minutes": 40,
+    "walking_type": "왕복",
+    "best_seasons": [
+      "겨울(일출)",
+      "봄(유채)"
+    ],
+    "region": "동",
+    "difficulty": "보통",
+    "companions": [
+      "혼자",
+      "커플",
+      "친구"
+    ],
+    "mood_tags": [
+      "일출",
+      "바다 전망",
+      "성산일출봉 전망"
+    ],
+    "rain_ok": false,
+    "rain_note": "정상 가까운 계단이 가팔라서 비 오는 날엔 미끄러워요.",
+    "summary": "정상에서 성산일출봉과 우도가 한눈에 보이는 동쪽 끝 오름이에요.",
+    "notice": null
+  },
+  {
+    "id": 16,
+    "name": "두산봉",
+    "location": "서귀포시 성산읍 시흥리",
+    "elevation_m": 127,
+    "relative_height_m": null,
+    "walking_time": "정상까지 왕복 약 40분",
+    "walking_minutes": 40,
+    "walking_type": "왕복",
+    "best_seasons": [
+      "봄(유채)",
+      "겨울(일출)"
+    ],
+    "region": "동",
+    "difficulty": "보통",
+    "companions": [
+      "혼자",
+      "커플",
+      "친구"
+    ],
+    "mood_tags": [
+      "바다 전망",
+      "유채",
+      "우도 전망"
+    ],
+    "rain_ok": false,
+    "rain_note": "바람이 세고 길이 젖으면 미끄러워요.",
+    "summary": "바다와 성산일출봉, 우도를 한눈에 보는 동쪽 해안 오름이에요.",
+    "notice": null
+  },
+  {
+    "id": 17,
+    "name": "어승생악",
+    "location": "제주시 해안동",
+    "elevation_m": 1169,
+    "relative_height_m": null,
+    "walking_time": "정상까지 왕복 약 60분",
+    "walking_minutes": 60,
+    "walking_type": "왕복",
+    "best_seasons": [
+      "여름(숲)",
+      "겨울(눈꽃)"
+    ],
+    "region": "중산간",
+    "difficulty": "보통",
+    "companions": [
+      "혼자",
+      "커플",
+      "가족",
+      "친구"
+    ],
+    "mood_tags": [
+      "숲길",
+      "한라산 전망",
+      "제주시 전망"
+    ],
+    "rain_ok": false,
+    "rain_note": "비 오는 날엔 안개로 전망이 없고 길이 미끄러워요.",
+    "summary": "한라산 중턱에서 제주시와 바다를 내려다보는, 가장 높은 오름이에요.",
+    "notice": "한라산 날씨는 수시로 바뀌어요. 겉옷과 물을 챙기세요."
+  },
+  {
+    "id": 18,
+    "name": "물영아리오름",
+    "location": "서귀포시 남원읍 수망리",
+    "elevation_m": 508,
+    "relative_height_m": null,
+    "walking_time": "정상까지 왕복 약 60분",
+    "walking_minutes": 60,
+    "walking_type": "왕복",
+    "best_seasons": [
+      "여름(초록)",
+      "가을(단풍)"
+    ],
+    "region": "중산간",
+    "difficulty": "보통",
+    "companions": [
+      "혼자",
+      "커플",
+      "친구"
+    ],
+    "mood_tags": [
+      "습지",
+      "숲길",
+      "분화구 호수"
+    ],
+    "rain_ok": true,
+    "rain_note": "숲길과 나무 계단이라 비를 덜 맞아요. 계단은 미끄러우니 조심하세요.",
+    "summary": "정상 분화구에 습지가 있는, 숲이 깊은 람사르 습지 오름이에요.",
+    "notice": null
+  },
+  {
+    "id": 19,
+    "name": "대록산",
+    "location": "서귀포시 표선면 가시리 (대록산)",
+    "elevation_m": 474,
+    "relative_height_m": null,
+    "walking_time": "정상까지 왕복 약 50분",
+    "walking_minutes": 50,
+    "walking_type": "왕복",
+    "best_seasons": [
+      "봄(유채)",
+      "가을(억새)"
+    ],
+    "region": "중산간",
+    "difficulty": "보통",
+    "companions": [
+      "혼자",
+      "커플",
+      "친구"
+    ],
+    "mood_tags": [
+      "유채",
+      "억새",
+      "분화구"
+    ],
+    "rain_ok": false,
+    "rain_note": "능선이 트여 있어서 비바람을 그대로 맞아요.",
+    "summary": "큰사슴이오름이라고도 하며, 가시리 들판과 풍력발전기 풍경이 이어져요.",
+    "notice": null
+  },
+  {
+    "id": 20,
+    "name": "서우봉",
+    "location": "제주시 조천읍 함덕리",
+    "elevation_m": 111,
+    "relative_height_m": null,
+    "walking_time": "정상까지 왕복 약 50분",
+    "walking_minutes": 50,
+    "walking_type": "왕복",
+    "best_seasons": [
+      "봄(유채)",
+      "겨울(일몰)"
+    ],
+    "region": "북",
+    "difficulty": "쉬움",
+    "companions": [
+      "혼자",
+      "커플",
+      "가족",
+      "친구"
+    ],
+    "mood_tags": [
+      "바다 전망",
+      "유채",
+      "노을"
+    ],
+    "rain_ok": false,
+    "rain_note": "해안 능선이라 바람이 세요.",
+    "summary": "함덕 바다를 내려다보며 능선을 걷는, 해 질 녘이 예쁜 오름이에요.",
+    "notice": null
+  },
+  {
+    "id": 21,
+    "name": "노꼬메오름",
+    "location": "제주시 애월읍 유수암리",
+    "elevation_m": 833,
+    "relative_height_m": null,
+    "walking_time": "정상까지 왕복 약 100분",
+    "walking_minutes": 100,
+    "walking_type": "왕복",
+    "best_seasons": [
+      "여름(초록)",
+      "가을(단풍)"
+    ],
+    "region": "중산간",
+    "difficulty": "어려움",
+    "companions": [
+      "혼자",
+      "친구"
+    ],
+    "mood_tags": [
+      "숲길",
+      "한라산 전망",
+      "바다 전망"
+    ],
+    "rain_ok": false,
+    "rain_note": "숲길이 길고 가팔라서 비 오는 날엔 위험해요.",
+    "summary": "오름 중 가장 오래 걷는 편이라, 정상 전망이 힘든 만큼 보답해 줘요.",
+    "notice": null
+  },
+  {
+    "id": 22,
+    "name": "저지오름",
+    "location": "제주시 한경면 저지리",
+    "elevation_m": 239,
+    "relative_height_m": null,
+    "walking_time": "둘레길 왕복 약 40분",
+    "walking_minutes": 40,
+    "walking_type": "왕복",
+    "best_seasons": [
+      "여름(숲)",
+      "가을(단풍)"
+    ],
+    "region": "서",
+    "difficulty": "쉬움",
+    "companions": [
+      "혼자",
+      "커플",
+      "가족"
+    ],
+    "mood_tags": [
+      "숲길",
+      "분화구 둘레",
+      "산책"
+    ],
+    "rain_ok": true,
+    "rain_note": "숲길과 나무 데크라 비를 덜 맞고 걷기 쉬워요.",
+    "summary": "분화구 둘레를 숲 속 데크로 걷는, 비 오는 날에도 갈 만한 산책 오름이에요.",
+    "notice": null
+  },
+  {
+    "id": 23,
+    "name": "산굼부리",
+    "location": "제주시 조천읍 교래리",
+    "elevation_m": 438,
+    "relative_height_m": null,
+    "walking_time": "분화구 둘레 왕복 약 50분",
+    "walking_minutes": 50,
+    "walking_type": "왕복",
+    "best_seasons": [
+      "가을(억새)",
+      "봄(새순)"
+    ],
+    "region": "중산간",
+    "difficulty": "쉬움",
+    "companions": [
+      "혼자",
+      "커플",
+      "가족",
+      "친구"
+    ],
+    "mood_tags": [
+      "억새",
+      "분화구",
+      "산책"
+    ],
+    "rain_ok": true,
+    "rain_note": "길이 평탄하고 포장돼 있어서 비 그친 뒤에도 걷기 편해요.",
+    "summary": "깊고 넓은 분화구를 둘레길로 돌아보는, 억새가 유명한 곳이에요.",
+    "notice": "입장료가 있고 운영 시간이 정해져 있어요. 가기 전에 확인해 주세요."
   }
 ]

@@ -421,7 +421,7 @@ const VIEWS = {
         const p = L.placeOf(o.location), [lx, ly] = LABEL_POS[p.key] || [0, -16];
         return `<g class="mpin ${state.picks.includes(o.id) ? 'picked' : ''} ${state.selected === o.id ? 'sel' : ''}" data-pin="${o.id}" role="button" tabindex="0" aria-label="${esc(o.name)}">
           <circle class="hit" cx="${p.x}" cy="${p.y}" r="20"/><circle cx="${p.x}" cy="${p.y}" r="9"/><text x="${p.x}" y="${p.y + 1}" font-size="10">${L.isIndoor(o) ? '🏛️' : '⛰️'}</text>
-          <text class="lab" x="${p.x + lx}" y="${p.y + ly}">${esc(o.short || o.name)}</text></g>`;
+          ${shown.length <= 8 || state.selected === o.id || state.picks.includes(o.id) ? `<text class="lab" x="${p.x + lx}" y="${p.y + ly}">${esc(o.short || o.name)}</text>` : ''}</g>`;
       }).join('');
       const card = sel && L.isIndoor(sel) ? (() => { const f = L.fromStay(sel, tr), picked = state.picks.includes(sel.id); return `
         <section class="card ocard">
@@ -434,14 +434,18 @@ const VIEWS = {
         <section class="card ocard">
           <h3>${esc(sel.name)}</h3>
           <div class="facts"><span>🚶 <b>${esc(sel.walking_time)}</b></span><span>${tr === '버스' ? '🚌' : '🚗'} 숙소에서 <b>${f.min}분</b> (${f.km}km)</span><span>⛰️ ${sel.elevation_m}m</span></div>
-          <div class="story">📖 ${esc(sel.story)}</div>
+          ${sel.summary ? `<p style="margin:8px 0 4px;font-size:14px">${esc(sel.summary)}</p>` : ''}
+          <div>${[`난이도 ${sel.difficulty}`, `${sel.region}쪽`].map(t => `<span class="tag">${esc(t)}</span>`).join('')}${(sel.mood_tags || []).map(t => `<span class="tag">${esc(t)}</span>`).join('')}</div>
+          <div class="small" style="margin-top:4px">👥 어울리는 동행: ${esc((sel.companions || []).join('·'))}</div>
+          <div class="small" style="margin-top:4px">${sel.rain_ok ? '☂️ 비 와도 갈 만해요' : '☔ 비 오는 날엔 비추'} · ${esc(sel.rain_note)}</div>
+          ${sel.story ? `<div class="story">📖 ${esc(sel.story)}</div>` : ''}
           ${sel.notice ? `<div class="warnbox">⚠️ ${esc(sel.notice)}</div>` : ''}
-          ${rain ? `<p class="small" style="margin:0 0 10px">☔ 비 그친 ${L.hourLabel(state.weather.until)} 이후에 가요.</p>` : ''}
+          ${rain ? `<p class="small" style="margin:0 0 10px">🕒 비 그친 ${L.hourLabel(state.weather.until)} 이후에 가요.</p>` : ''}
           <button class="btn ${picked ? 'line' : 'main'}" data-act="pick" data-id="${sel.id}">${picked ? '코스에서 빼기' : '코스에 담기'}</button>
         </section>`; })() : `<p class="small" style="text-align:center">핀을 누르면 자세히 볼 수 있어요.</p>`;
       const list = shown.map(o => { const f = L.fromStay(o, tr); return `
         <button class="row listrow ${state.picks.includes(o.id) ? 'picked' : ''}" data-pin="${o.id}"><span style="font-size:22px">${L.isIndoor(o) ? '🏛️' : '⛰️'}</span>
-          <span><b>${esc(o.name)}</b><span class="small">${L.isIndoor(o) ? `${esc(o.kind)} · 약 ${o.visit_minutes}분` : esc(o.walking_time)} · 숙소에서 ${f.min}분</span></span><span class="go">›</span></button>`; }).join('');
+          <span><b>${esc(o.name)}</b><span class="small">${L.isIndoor(o) ? `${esc(o.kind)} · 약 ${o.visit_minutes}분` : `${esc(o.difficulty)} · ${esc(o.walking_time)}`} · 숙소에서 ${f.min}분</span></span><span class="go">›</span></button>`; }).join('');
       return `
         <div class="top"><h1>지금 여기, 갈 만한 곳</h1></div>
         ${say(rain ? (layer === 'indoor' ? `비 오는 동안 갈 실내 장소예요. ${L.hourLabel(state.weather.until)}부터는 오름도 괜찮아요.` : `${L.hourLabel(state.weather.until)}에 비가 그치면 갈 오름이에요.`) : '숙소 근처부터 갈 만한 곳이에요.')}

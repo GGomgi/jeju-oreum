@@ -67,7 +67,12 @@ test('S2: 달로 계절을 정한다', () => {
 test('S2: 계절에 맞는 오름을 먼저 고른다 (실제 oreums.json)', async () => {
   const { readFile } = await import('node:fs/promises');
   const oreums = JSON.parse(await readFile(new URL('../oreums.json', import.meta.url), 'utf8'));
-  assert.equal(L.seasonalPicks(oreums, 12)[0].name, '성산일출봉');   // 겨울(해돋이)
+  const picks = L.seasonalPicks(oreums, 12);
+  const winter = o => o.best_seasons.some(x => x.startsWith('겨울'));
+  const lastWinter = picks.map(winter).lastIndexOf(true);
+  assert.ok(winter(picks[0]));
+  assert.ok(picks.slice(0, lastWinter + 1).every(winter));            // 겨울 오름이 모두 앞쪽에
+  assert.ok(picks.slice(0, lastWinter + 1).some(o => o.name === '성산일출봉'));
   assert.equal(L.walkTotal(oreums[0]), 60);                           // 편도 30분 → 왕복 60분
 });
 
@@ -211,4 +216,44 @@ test('오전: 하루 코스에서 한 곳을 빼도 오전·오후 시작 시각
   const r = L.removeStop(d, d.stops[0].id, [...indoor, ...oreums]);
   assert.equal(r.stops.length, d.stops.length - 1);
   assert.equal(r.amStart, '10:00'); assert.equal(r.pmStart, '15:00');
+});
+
+// ───────── 오름 데이터 (oreums.json) ─────────
+test('데이터: 오름이 20개 이상이고 id·이름이 겹치지 않는다', async () => {
+  const oreums = await loadOreums();
+  assert.ok(oreums.length >= 20, `지금 ${oreums.length}개`);
+  assert.equal(new Set(oreums.map(o => o.id)).size, oreums.length);
+  assert.equal(new Set(oreums.map(o => o.name)).size, oreums.length);
+});
+
+test('데이터: 오름마다 요청한 항목이 모두 들어 있다', async () => {
+  const REGION = ['동', '서', '남', '북', '중산간'], LEVEL = ['쉬움', '보통', '어려움'], WITH = ['혼자', '커플', '가족', '친구'];
+  for (const o of await loadOreums()) {
+    const who = `${o.id} ${o.name}`;
+    assert.ok(o.name && o.summary, `${who}: 이름·한 줄 소개`);
+    assert.ok(REGION.includes(o.region), `${who}: 지역 ${o.region}`);
+    assert.ok(Number.isInteger(o.walking_minutes) && o.walking_minutes > 0, `${who}: 오르는 시간`);
+    assert.ok(LEVEL.includes(o.difficulty), `${who}: 난이도 ${o.difficulty}`);
+    assert.ok(o.companions.length > 0 && o.companions.every(c => WITH.includes(c)), `${who}: 동행`);
+    assert.ok(o.mood_tags.length > 0, `${who}: 분위기 태그`);
+    assert.equal(typeof o.rain_ok, 'boolean', `${who}: 비 오는 날 가능 여부`);
+    assert.ok(o.rain_note, `${who}: 비 오는 날 안내`);
+    assert.ok(L.placeOf(o.location), `${who}: 지도 위치 (${o.location})`);
+  }
+});
+
+test('데이터: 지도에서 위치가 겹치지 않는다', async () => {
+  const seen = new Map();
+  for (const o of await loadOreums()) {
+    const p = L.placeOf(o.location), k = `${p.x},${p.y}`;
+    assert.ok(!seen.has(k), `${o.name}과(와) ${seen.get(k)}의 핀이 같은 자리예요`);
+    seen.set(k, o.name);
+  }
+});
+
+test('데이터: 지역·난이도가 골고루 있다', async () => {
+  const oreums = await loadOreums();
+  for (const r of ['동', '서', '남', '북', '중산간']) assert.ok(oreums.some(o => o.region === r), r);
+  for (const l of ['쉬움', '보통', '어려움']) assert.ok(oreums.some(o => o.difficulty === l), l);
+  assert.ok(oreums.some(o => o.rain_ok) && oreums.some(o => !o.rain_ok));
 });
