@@ -1,0 +1,17 @@
+// AI 연결 설정은 이 파일 한 곳에서만 바꿉니다.
+// ⚠️ 이 파일은 웹에 그대로 공개됩니다. API 키·비밀번호·토큰은 절대 여기에 쓰지 마세요.
+//    키는 '내 서버(프록시)'에만 두고, 이 앱은 그 서버 주소로만 요청을 보냅니다. (docs/AI연결구조.md)
+export const AI_CONFIG = {
+  // 'none'  = 연결 안 함 (지금 상태): AI를 부르지 않고 규칙 추천만 보여 줍니다.
+  // 'proxy' = 내 서버로 요청을 보내 AI 추천을 받습니다. endpoint도 채워야 합니다.
+  provider: 'none',
+
+  // provider가 'proxy'일 때 요청을 받을 서버 주소. https:// (개발 중엔 http://localhost 도 가능)
+  endpoint: '',
+
+  // 이 시간(밀리초) 안에 답이 없으면 AI를 포기하고 규칙 추천을 보여 줍니다.
+  timeoutMs: 15000,
+
+  // AI에게 매번 똑같이 보낼 고정 지시가 들어 있는 파일
+  systemPromptPath: 'prompts/system-prompt.md',
+};

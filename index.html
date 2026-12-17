@@ -154,6 +154,8 @@
   .big { display: flex; flex-direction: column; gap: 10px; margin: 6px 0 20px; }
   .big .choice { width: 100%; min-height: 60px; text-align: left; font-size: 16.5px; padding: 12px 16px; border-radius: 16px; }
   .big .choice small { display: block; margin-top: 2px; }
+  .aislot { border: 1.5px dashed var(--line); background: transparent; }
+  .aislot.off { color: var(--ink-2); }
   .rank { display: inline-block; width: 24px; height: 24px; line-height: 24px; text-align: center; border-radius: 50%; background: var(--sea); color: #fff; font-size: 13px; margin-right: 4px; }
   .why { margin: 8px 0 0; padding: 8px 10px; background: var(--sea-soft); color: var(--sea-ink); border-radius: 12px; font-size: 13.5px; font-weight: 700; }
 
@@ -213,6 +215,8 @@
 
 <script type="module">
 import * as L from './js/logic.js';
+import * as AI from './js/ai.js';
+import { AI_CONFIG } from './config.js';
 
 // ───────── 상태 ─────────
 const TODAY = '2026-12-17';           // 시연: 여행 둘째 날 아침
@@ -226,6 +230,7 @@ const state = {
   indoor: [],             // indoor.json (실내 장소 예시)
   prefs: {},              // 취향 입력 { who, walk, time, scene }
   prefStep: 0,
+  ai: null,               // AI 추천 상태: null | {status:'loading'} | {status:'done', result}
   layer: null,            // 지도 레이어: null이면 날씨 따라 (비 → 실내)
   loadError: '',
   movedOriginal: false,
@@ -541,17 +546,27 @@ const VIEWS = {
 
   prefsResult: {
     html: () => {
-      const p = state.prefs, tr = state.trip.transport || '렌터카';
-      const rs = L.recommend(state.oreums, p, tr);
+      const p = state.prefs, tr = state.trip.transport || '렌터카', connected = AI.isAiConnected(AI_CONFIG);
       const sum = `${esc(p.who)} · ${p.walk >= 999 ? '오래 걸어도' : `${p.walk}분 안쪽`} · ${p.time >= 600 ? '하루 종일' : `${p.time / 60}시간`} · ${esc(L.sceneLabel(p.scene))}`;
+      const loading = state.ai?.status === 'loading', done = state.ai?.status === 'done' ? state.ai.result : null;
+      const items = done?.items || L.recommend(state.oreums, p, tr).map(r => ({ o: r.o, reason: r.reason, course: null, score: r.score, source: 'rules' }));
+      const slot = !connected ? `
+          <section class="card aislot off"><b>🤖 AI 추천</b> <span class="tag">연결 안 함</span>
+            <p class="small" style="margin:6px 0 0">AI를 연결하면 코스 설명까지 받을 수 있어요. 지금은 규칙 추천을 보여 드려요.</p></section>`
+        : loading ? `<section class="card aislot"><b>🤖 AI 추천</b><p class="small" style="margin:6px 0 0">귤이가 고르는 중이에요…</p></section>`
+        : done?.source === 'ai' ? `<section class="card aislot"><b>🤖 AI 추천</b> <span class="tag hot">AI가 골랐어요</span></section>`
+        : `<section class="card aislot"><b>🤖 AI 추천</b>${done ? `<p class="small" style="margin:6px 0 8px">${esc(done.note)}</p>` : ''}
+            <button class="btn line" data-act="ai-ask">${done ? '다시 물어보기' : 'AI에게 추천받기'}</button></section>`;
       return `
         <div class="top"><button class="back" data-act="pref-edit" aria-label="취향 다시 고르기">‹</button><h1>이런 오름 어때요?</h1></div>
         <p class="sub">${sum}</p>
         ${say('취향에 맞춰 3곳을 골랐어요.')}
-        ${rs.map((r, i) => `
+        ${slot}
+        ${items.map((r, i) => `
           <article class="course reco">
-            <div class="head"><b><span class="rank">${i + 1}</span> ${esc(r.o.name)}</b><span class="small">${r.score}점 / ${L.MAX_SCORE}점</span></div>
+            <div class="head"><b><span class="rank">${i + 1}</span> ${esc(r.o.name)}</b><span class="small">${r.score === null ? 'AI 추천' : `${r.score}점 / ${L.MAX_SCORE}점`}</span></div>
             <p class="why">${esc(r.reason)}</p>
+            ${r.course ? `<p style="margin:8px 0 0;font-size:14px">${esc(r.course)}</p>` : ''}
             <p class="small" style="margin:6px 0 0">${esc(r.o.summary)}</p>
             <div style="margin-top:6px"><span class="tag">난이도 ${esc(r.o.difficulty)}</span>${r.o.mood_tags.map(t => `<span class="tag">${esc(t)}</span>`).join('')}</div>
             <button class="btn main" data-act="pref-open" data-id="${r.o.id}">지도에서 보기</button>
@@ -580,7 +595,7 @@ document.addEventListener('click', e => {
   else if (d.companion) { state.trip.companion = d.companion; render(); }
   else if (d.tab) go(d.tab);
   else if (d.demo === 'rain' || d.demo === 'clear') { state.weather = L.WEATHER[d.demo]; render(); }
-  else if (d.demo === 'reset') { state.trip.transport = ''; state.trip.companion = ''; state.trip.notify = null; go('hello', { errors: [], movedOriginal: false, fixed: null, weather: L.WEATHER.rain, picks: [], selected: null, listView: false, layer: null, prefs: {}, prefStep: 0 }); }
+  else if (d.demo === 'reset') { state.trip.transport = ''; state.trip.companion = ''; state.trip.notify = null; go('hello', { errors: [], movedOriginal: false, fixed: null, weather: L.WEATHER.rain, picks: [], selected: null, listView: false, layer: null, prefs: {}, prefStep: 0, ai: null }); }
   else if (d.act) ACTS[d.act]?.(d);
 });
 
@@ -608,8 +623,17 @@ const ACTS = {
     state.prefs[q.key] = opt.value;
     if (state.prefStep < L.PREF_QUESTIONS.length - 1) go('prefs', { prefStep: state.prefStep + 1 }); else render();
   },
-  'pref-go': () => { if (L.prefsDone(state.prefs)) go('prefsResult'); },
-  'pref-edit': () => go('prefs', { prefStep: 0 }),
+  'pref-go': () => { if (L.prefsDone(state.prefs)) go('prefsResult', { ai: null }); },
+  'pref-edit': () => go('prefs', { prefStep: 0, ai: null }),
+  'ai-ask': async () => {
+    state.ai = { status: 'loading' }; render();
+    const result = await AI.getRecommendations({
+      config: AI_CONFIG, prefs: state.prefs, oreums: state.oreums, transport: state.trip.transport || '렌터카', weather: state.weather.kind,
+      loadPrompt: async path => { const r = await fetch(path); if (!r.ok) throw new Error(r.status); return r.text(); },
+    });
+    state.ai = { status: 'done', result };
+    if (state.screen === 'prefsResult') render();
+  },
   'pref-open': d => go('map', { layer: 'oreum', selected: Number(d.id), listView: false }),
   'reload': () => { state.loadError = ''; render(); loadOreums(); },
   'move-original': () => { state.movedOriginal = true; render(); toast('원래 일정을 오후 3시 30분으로 옮겼어요.'); },
