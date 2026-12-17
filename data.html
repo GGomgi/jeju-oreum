@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>오름 데이터 표</title>
+<style>
+  :root { --orange-ink:#A84C0B; --sea:#0F7C86; --sea-ink:#0B6670; --sea-soft:#E2F2F3; --cream:#F7F5F0; --ink:#1F2328; --ink-2:#5B6470; --line:#DDD8CE; --warn:#B4453A; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--cream); color: var(--ink); font-family: "Malgun Gothic","Apple SD Gothic Neo",system-ui,sans-serif; line-height: 1.45; }
+  header { padding: 24px 24px 8px; }
+  h1 { margin: 0 0 4px; font-size: 24px; }
+  header p { margin: 0; color: var(--ink-2); font-size: 14px; }
+  .bar { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 24px; align-items: center; }
+  .bar button { border: 1.5px solid var(--sea); background: #fff; color: var(--sea-ink); border-radius: 999px; padding: 8px 14px; min-height: 40px; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
+  .bar button.on { background: var(--sea); color: #fff; }
+  .bar .count { margin-left: auto; color: var(--ink-2); font-size: 14px; }
+  .wrap { padding: 0 24px 40px; overflow-x: auto; }
+  table { border-collapse: collapse; width: 100%; min-width: 1100px; background: #fff; border-radius: 12px; overflow: hidden; font-size: 14px; }
+  th, td { padding: 10px 12px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--line); }
+  th { background: var(--sea); color: #fff; position: sticky; top: 0; white-space: nowrap; cursor: pointer; user-select: none; font-size: 13.5px; }
+  th.sorted::after { content: attr(data-dir); margin-left: 4px; }
+  tr:hover td { background: #FBFAF6; }
+  td.name { font-weight: 700; white-space: nowrap; }
+  td, th { min-width: 56px; }
+  td:nth-child(3), td:nth-child(6) { white-space: nowrap; }
+  td:nth-child(7) { min-width: 150px; }
+  td:nth-child(8) { min-width: 220px; }
+  td:nth-child(10), td:nth-child(11) { min-width: 240px; }
+  .tag { display: inline-block; font-size: 12.5px; font-weight: 700; border-radius: 999px; padding: 2px 9px; margin: 2px 3px 2px 0; background: var(--sea-soft); color: var(--sea-ink); white-space: nowrap; }
+  .tag.hard { background: #F6E3E0; color: var(--warn); }
+  .tag.ok { background: #E3F1E4; color: #2B6B31; }
+  .tag.no { background: #F6E3E0; color: var(--warn); }
+  .num { text-align: right; white-space: nowrap; }
+  .chk { font-size: 12.5px; color: var(--ink-2); }
+  details summary { cursor: pointer; color: var(--orange-ink); font-weight: 700; font-size: 13px; }
+  .err { padding: 24px; color: var(--warn); }
+</style>
+</head>
+<body>
+<header>
+  <h1>🍊 오름 데이터 표</h1>
+  <p>oreums.json을 표로 본 것입니다. 머리글을 누르면 정렬돼요. <b>새 17곳의 숫자는 공식 자료와 대조하지 않았어요</b> — 오른쪽 "확인 필요"를 펼쳐 보세요.</p>
+</header>
+<div class="bar" id="bar"></div>
+<div class="wrap"><table id="t"></table></div>
+
+<script>
+const COLS = [
+  ['id', 'id', 'num', o => o.id],
+  ['name', '이름', 'name', o => o.name],
+  ['region', '지역', '', o => o.region],
+  ['walking_minutes', '오르는 시간', 'num', o => `${o.walking_minutes}분${o.walking_type === '편도' ? ' (편도)' : ''}`],
+  ['difficulty', '난이도', '', o => `<span class="tag ${o.difficulty === '어려움' ? 'hard' : ''}">${o.difficulty}</span>`],
+  ['companions', '어울리는 동행', '', o => o.companions.join('·')],
+  ['mood_tags', '분위기 태그', '', o => o.mood_tags.map(t => `<span class="tag">${t}</span>`).join('')],
+  ['rain_ok', '비 오는 날', '', o => `<span class="tag ${o.rain_ok ? 'ok' : 'no'}">${o.rain_ok ? '가능' : '비추'}</span><div class="chk">${o.rain_note}</div>`],
+  ['elevation_m', '해발(m)', 'num', o => o.elevation_m],
+  ['summary', '한 줄 소개', '', o => o.summary],
+  ['notice', '주의', '', o => o.notice || ''],
+  ['check', '확인 필요', '', o => `<details><summary>${o.check_needed.length}건</summary><ul class="chk" style="margin:4px 0 0;padding-left:16px">${o.check_needed.map(c => `<li>${c}</li>`).join('')}</ul></details>`],
+];
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+let data = [], region = '전체', sortKey = 'id', dir = 1;
+
+function render() {
+  const rows = data.filter(o => region === '전체' || o.region === region)
+    .sort((a, b) => { const x = a[sortKey], y = b[sortKey]; return (typeof x === 'number' ? x - y : String(x).localeCompare(String(y), 'ko')) * dir; });
+  document.getElementById('t').innerHTML =
+    `<thead><tr>${COLS.map(([k, h]) => `<th data-k="${k}" class="${k === sortKey ? 'sorted' : ''}" data-dir="${dir > 0 ? '▲' : '▼'}">${h}</th>`).join('')}</tr></thead>` +
+    `<tbody>${rows.map(o => `<tr>${COLS.map(([, , c, f]) => `<td class="${c}">${f(o)}</td>`).join('')}</tr>`).join('')}</tbody>`;
+  const regions = ['전체', ...new Set(data.map(o => o.region))];
+  document.getElementById('bar').innerHTML = regions.map(r => `<button class="${r === region ? 'on' : ''}" data-r="${r}">${r}</button>`).join('') + `<span class="count">${rows.length}개 / 전체 ${data.length}개</span>`;
+}
+document.addEventListener('click', e => {
+  const th = e.target.closest('th[data-k]'), b = e.target.closest('button[data-r]');
+  if (th) { const k = th.dataset.k; if (!(k in data[0])) return; dir = k === sortKey ? -dir : 1; sortKey = k; render(); }
+  if (b) { region = b.dataset.r; render(); }
+});
+fetch('oreums.json').then(r => r.json()).then(d => { data = d; render(); })
+  .catch(() => { document.querySelector('.wrap').innerHTML = '<p class="err">oreums.json을 못 불러왔어요. 웹 주소(또는 로컬 서버)로 열어 주세요.</p>'; });
+</script>
+</body>
+</html>
