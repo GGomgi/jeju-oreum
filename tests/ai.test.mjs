@@ -36,6 +36,8 @@ test('고정 지시: 역할·후보 안에서만·말투·답의 형식이 들�
   const req = A.buildRequest({ prefs, oreums, system: p }), c = req.user.candidates[0];
   for (const k of ['trip_minutes', 'walk_minutes', 'rain_ok', 'notice', 'weather', 'candidates']) assert.ok(k in c || k in req.user || oreums.some(o => k in o), k);
   assert.ok('time' in req.user.prefs && 'walk' in req.user.prefs);
+  // 귤이(캐릭터형) 말투 규칙
+  for (const w of ['너는 귤이야', '짧은 존댓말(해요체)만', '반말', '문장 하나에는 정보 하나만', '감탄은 한 줄에 많아야 한 번', '제안', '말투 예시']) assert.ok(p.includes(w), w);
 });
 
 test('요청: 취향 답과 오름 후보 전체를 담고, 그 밖의 개인 정보는 없다', () => {
