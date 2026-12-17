@@ -366,3 +366,38 @@ test('점수: 오래 걷는 사람에겐 짧은 오름이 1위로 나오지 않�
 test('이유: 시간을 넘으면 알려 준다', () => {
   assert.match(L.scoreOreum(SAMPLE, { who: '커플', walk: 60, time: 10, scene: 'sun' }).reason, /시간이 더 걸려요/);
 });
+
+test('결과 복사 글: 제목 → 오름마다 이름·한 줄 이유·오르는 시간 → 서비스 이름과 주소', async () => {
+  const os = await loadOreums();
+  const byName = n => os.find(o => o.name === n);
+  const rules = L.recommend(os, { who: '커플', walk: 60, time: 240, scene: 'sun' }, '렌터카').map(r => ({ o: r.o, title: null, reason: r.reason, score: r.score }));
+  const lines = L.recommendShareText(rules, { name: '하은' }).split('\n');
+  assert.equal(lines[0], '하은 님을 위한 오늘의 오름 3곳');
+  assert.equal(lines[1], '');
+  assert.equal(lines.at(-1), `${L.SERVICE.name} · ${L.SERVICE.url}`);
+  assert.match(L.SERVICE.url, /^https:\/\/.+\/$/);
+  // 오름 3곳 × (이름, 이유, 시간) 세 줄 + 빈 줄
+  const body = lines.slice(2, -2).join('\n').split('\n\n');
+  assert.equal(body.length, 3);
+  body.forEach((b, i) => {
+    const [name, why, time, ...rest] = b.split('\n');
+    assert.equal(rest.length, 0);
+    assert.equal(name, `${i + 1}. ${rules[i].o.name}`);
+    assert.ok(why.length > 0 && !/점|걷기|총 \d/.test(why), why);                       // 점수·시간 조각은 이유에서 뺀다
+    assert.equal(time, `오르는 시간: ${rules[i].o.walking_time}`);
+  });
+});
+
+test('결과 복사 글: AI 추천은 한 줄 제목을 이유로 쓰고, 이름이 없으면 제목에서 빠진다', async () => {
+  const os = await loadOreums();
+  const o = os.find(x => x.name === '도두봉');
+  const ai = [{ o, title: ' 공항 가까이서 바다 보는 오름 ', reason: '두 문장이에요. 길어요.', score: null }];
+  assert.equal(L.shortReason(ai[0]), '공항 가까이서 바다 보는 오름');
+  assert.equal(L.recommendShareText(ai).split('\n')[0], '오늘의 오름 1곳');
+  assert.equal(L.shareTitle(3, '  가을\n하늘  '), '가을 하늘 님을 위한 오늘의 오름 3곳');
+  assert.equal(L.shareTitle(3, 'ㄱ'.repeat(30)), 'ㄱ'.repeat(10) + ' 님을 위한 오늘의 오름 3곳');
+  // 맞는 조각이 하나도 없으면 한 줄 소개로 대신한다
+  assert.equal(L.shortReason({ o, title: null, reason: '걷기 30분 (적당히) · 총 90분 (반나절 안)' }), o.summary);
+  // 데이터의 오르는 시간 글을 그대로 쓴다 (편도/왕복을 바꾸지 않는다)
+  assert.match(L.recommendShareText(ai), new RegExp(`오르는 시간: ${o.walking_time}`));
+});

@@ -266,6 +266,30 @@ export function removeStop(course, id, places) {
 }
 
 // 함께 가는 사람에게 보낼 글
+// ── 추천 결과 복사 글 (친구에게 보내기용) ──
+export const SERVICE = { name: '오늘, 제주', url: 'https://ggomgi.github.io/jeju-oreum/' };
+
+// 한 줄 이유: AI 추천은 한 줄 제목, 규칙 추천은 이유에서 걷기·총 시간 조각을 빼고 앞의 두 조각만
+export function shortReason(item) {
+  if (item.title && item.title.trim()) return item.title.trim();
+  const parts = String(item.reason || '').split(' · ')
+    .filter(x => !/^(걷기|총) /.test(x) && !/달라요|더 걸려요/.test(x))
+    .map(x => x.replace(/\s*\([^)]*\)/g, '').trim()).filter(Boolean);
+  return parts.slice(0, 2).join(', ') || item.o.summary;
+}
+
+// 받는 분 이름(선택)을 넣은 첫 줄 제목. 이름이 없으면 "오늘의 오름 N곳"
+export function shareTitle(count, name = '') {
+  const n = String(name).replace(/\s+/g, ' ').trim().slice(0, 10);
+  return n ? `${n} 님을 위한 오늘의 오름 ${count}곳` : `오늘의 오름 ${count}곳`;
+}
+
+// 카톡에 붙여 넣는 글: 제목 → (이름, 한 줄 이유, 오르는 시간) × N → 서비스 이름과 주소
+export function recommendShareText(items, { name = '' } = {}) {
+  const blocks = items.map((it, i) => [`${i + 1}. ${it.o.name}`, shortReason(it), `오르는 시간: ${it.o.walking_time}`].join('\n'));
+  return [shareTitle(items.length, name), '', blocks.join('\n\n'), '', `${SERVICE.name} · ${SERVICE.url}`].join('\n');
+}
+
 export function shareText(course, dateIso) {
   const lines = course.stops.map(s => `${s.arrive} ${s.name} (${s.walk}분 ${s.kind === 'indoor' ? '둘러보기' : '걷기'})`);
   return [`[오늘, 제주] ${dateLabel(dateIso)} 일정`, `${course.start} 숙소 출발`, ...lines, `${course.end} 끝`].join('\n');

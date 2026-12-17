@@ -154,6 +154,8 @@
   .big { display: flex; flex-direction: column; gap: 10px; margin: 6px 0 20px; }
   .big .choice { width: 100%; min-height: 60px; text-align: left; font-size: 16.5px; padding: 12px 16px; border-radius: 16px; }
   .big .choice small { display: block; margin-top: 2px; }
+  .sharebox { display: grid; gap: 8px; }
+  .nameinput { font: inherit; min-height: 44px; padding: 8px 12px; border: 2px solid var(--line); border-radius: 12px; background: var(--white); color: var(--ink); width: 100%; }
   .steps { list-style: none; margin: 8px 0 0; padding: 0; font-size: 14px; }
   .steps li { padding: 3px 0; }
   .steps b { display: inline-block; min-width: 34px; color: var(--sea-ink); }
@@ -236,6 +238,7 @@ const state = {
   indoor: [],             // indoor.json (실내 장소 예시)
   prefs: {},              // 취향 입력 { who, walk, time, scene }
   prefStep: 0,
+  shareName: '',          // 복사 글 첫 줄에 넣을 받는 분 이름(선택)
   ai: null,               // AI 추천 상태: null | {status:'loading'} | {status:'done', result}
   layer: null,            // 지도 레이어: null이면 날씨 따라 (비 → 실내)
   loadError: '',
@@ -258,6 +261,9 @@ async function loadOreums() {
   }
   render();
 }
+// 지금 결과 화면에 보이는 추천 3곳 (AI 답이 있으면 그것, 아니면 규칙 추천)
+const prefItems = () => (state.ai?.status === 'done' ? state.ai.result.items : null)
+  || L.recommend(state.oreums, state.prefs, state.trip.transport || '렌터카').map(r => ({ o: r.o, title: null, reason: r.reason, tip: null, course: null, score: r.score, source: 'rules' }));
 const allPlaces = () => [...(state.oreums || []), ...state.indoor];
 const oreumById = id => allPlaces().find(o => o.id === id);
 const MONTH = new Date(TODAY).getMonth() + 1;
@@ -555,7 +561,7 @@ const VIEWS = {
       const p = state.prefs, tr = state.trip.transport || '렌터카', connected = AI.isAiConnected(AI_CONFIG);
       const sum = `${esc(p.who)} · ${p.walk >= 999 ? '오래 걸어도' : `${p.walk}분 안쪽`} · ${p.time >= 600 ? '하루 종일' : `${p.time / 60}시간`} · ${esc(L.sceneLabel(p.scene))}`;
       const loading = state.ai?.status === 'loading', done = state.ai?.status === 'done' ? state.ai.result : null;
-      const items = done?.items || L.recommend(state.oreums, p, tr).map(r => ({ o: r.o, title: null, reason: r.reason, tip: null, course: null, score: r.score, source: 'rules' }));
+      const items = prefItems();
       const slot = !connected ? `
           <section class="card aislot off"><b>🤖 AI 추천</b> <span class="tag">연결 안 함</span>
             <p class="small" style="margin:6px 0 0">AI를 연결하면 코스 설명까지 받을 수 있어요. 지금은 규칙 추천을 보여 드려요.</p></section>`
@@ -579,6 +585,11 @@ const VIEWS = {
             <div style="margin-top:6px"><span class="tag">난이도 ${esc(r.o.difficulty)}</span>${r.o.mood_tags.map(t => `<span class="tag">${esc(t)}</span>`).join('')}</div>
             <button class="btn main" data-act="pref-open" data-id="${r.o.id}">지도에서 보기</button>
           </article>`).join('')}
+        <section class="card sharebox">
+          <label class="small" for="share-name">받는 분 이름 (비워 둬도 돼요)</label>
+          <input id="share-name" class="nameinput" type="text" maxlength="10" autocomplete="off" placeholder="예: 하은" value="${esc(state.shareName)}">
+          <button class="btn main" data-act="pref-copy">결과 복사하기</button>
+        </section>
         <button class="btn line" data-act="pref-edit">취향 다시 고르기</button>`;
     },
   },
@@ -592,6 +603,7 @@ const VIEWS = {
 };
 
 // ───────── 누르기 처리 ─────────
+document.addEventListener('input', e => { if (e.target.id === 'share-name') state.shareName = e.target.value; });   // 다시 그리지 않아서 글자 칸이 그대로 남는다
 document.addEventListener('click', e => {
   const pin = e.target.closest('[data-pin]');
   if (pin) { state.selected = Number(pin.dataset.pin); if (state.listView) state.listView = false; render(); return; }
@@ -632,6 +644,11 @@ const ACTS = {
     if (state.prefStep < L.PREF_QUESTIONS.length - 1) go('prefs', { prefStep: state.prefStep + 1 }); else render();
   },
   'pref-go': () => { if (L.prefsDone(state.prefs)) go('prefsResult', { ai: null }); },
+  'pref-copy': async () => {
+    const text = L.recommendShareText(prefItems(), { name: state.shareName });
+    try { await navigator.clipboard.writeText(text); toast('복사했어요. 메신저에 붙여 넣으세요.'); }
+    catch { toast('복사가 안 돼요. 화면을 캡처해 보내 주세요.'); }
+  },
   'pref-edit': () => go('prefs', { prefStep: 0, ai: null }),
   'ai-ask': async () => {
     state.ai = { status: 'loading' }; render();
