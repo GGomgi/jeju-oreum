@@ -24,3 +24,6 @@ node_modules/
 *.log
 .DS_Store
 Thumbs.db
+
+# AI 추천 시험 서버가 요청·답을 잠깐 쌓아 두는 폴더
+.ai-test/

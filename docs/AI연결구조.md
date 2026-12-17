@@ -124,6 +124,32 @@ JSON 하나만. 설명이나 ```코드 블록``` 없이.
 2. [config.js](../config.js)에서 `provider: 'proxy'`, `endpoint: '서버 주소(https://…)'`로 바꾼다.
 3. 결과 화면에 "AI에게 추천받기" 버튼이 켜진다. 끝.
 
+## 내 컴퓨터에서 시험하기 (하위 에이전트가 AI 역할)
+
+실제 AI 서비스(키)가 없어도 전체 흐름을 눌러 볼 수 있습니다.
+
+```
+ 브라우저 ──POST──▶ server/ai-test-server.mjs (http://localhost:8787)
+ (화면의 AI 추천)          │ 요청을 .ai-test/inbox/<id>.json 에 저장
+                           ▼
+              하위 에이전트 (server/ai-test-tool.mjs wait 로 기다림)
+              prompts/system-prompt.md 를 지시로 받아 읽고 직접 3곳을 골라
+                           │ 답을 .ai-test/outbox/<id>.json 에 저장
+                           ▼
+ 브라우저 ◀──── 서버가 답 파일을 그대로 돌려줌 ──── 화면이 검사 후 카드로 표시
+```
+
+| 파일 | 역할 |
+|---|---|
+| [server/ai-test-server.mjs](../server/ai-test-server.mjs) | 시험 서버. 앱 파일을 보여 주고, **이 주소에서만** `config.js`를 시험용(`proxy`, `localhost:8787`)으로 바꿔 보낸다. 저장소의 `config.js`와 GitHub Pages는 그대로 '연결 안 함'. 키는 쓰지 않고, 내 컴퓨터(127.0.0.1)에서만 열린다. |
+| [server/ai-test-tool.mjs](../server/ai-test-tool.mjs) | 에이전트용 도구: `wait`(요청 기다리기) · `check <id>`(답 형식 검사) · `stop`(멈추기) |
+| `.ai-test/` | 요청·답이 잠깐 쌓이는 폴더. `.gitignore`로 GitHub에 올라가지 않는다. |
+
+- 켜기: `node server/ai-test-server.mjs` 후 http://localhost:8787 을 연다. 그리고 AI 역할을 할 에이전트를 띄운다.
+- 화면: 결과 화면의 "AI에게 추천받기"를 누르면 **추천을 고르는 중…** 이 보이고, 답이 오면 AI 카드(이유 + 코스 설명)로 바뀐다.
+- 끄기: `node server/ai-test-tool.mjs stop` (에이전트 멈춤), 서버는 Ctrl+C.
+- 주의: 시험용 AI는 진짜 AI가 아니라 에이전트라서, 말투·내용의 품질은 실제 AI와 다를 수 있다.
+
 ## 꼭 지킬 것
 
 - **.gitignore가 비밀 파일을 막아 준다.** `.env`, `*.key`, `*.pem`, `secrets.*`, `config.local.js`, `.claude/settings.local.json` 같은 파일은 GitHub에 올라가지 않습니다. 단, `config.js` 자체는 **일부러 막지 않습니다**: 앱이 불러가야 해서 막으면 웹에서 앱이 깨집니다. 그래서 `config.js`에는 키가 없어야 합니다. 키는 서버 쪽 `.env` 파일에만 둡니다.

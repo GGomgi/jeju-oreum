@@ -156,6 +156,9 @@
   .big .choice small { display: block; margin-top: 2px; }
   .aislot { border: 1.5px dashed var(--line); background: transparent; }
   .aislot.off { color: var(--ink-2); }
+  .aislot .loading::after { content: ""; display: inline-block; width: 12px; height: 12px; margin-left: 8px; vertical-align: -2px; border: 2px solid var(--line); border-top-color: var(--sea); border-radius: 50%; animation: spin .9s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @media (prefers-reduced-motion: reduce) { .aislot .loading::after { animation: none; } }
   .rank { display: inline-block; width: 24px; height: 24px; line-height: 24px; text-align: center; border-radius: 50%; background: var(--sea); color: #fff; font-size: 13px; margin-right: 4px; }
   .why { margin: 8px 0 0; padding: 8px 10px; background: var(--sea-soft); color: var(--sea-ink); border-radius: 12px; font-size: 13.5px; font-weight: 700; }
 
@@ -553,7 +556,7 @@ const VIEWS = {
       const slot = !connected ? `
           <section class="card aislot off"><b>🤖 AI 추천</b> <span class="tag">연결 안 함</span>
             <p class="small" style="margin:6px 0 0">AI를 연결하면 코스 설명까지 받을 수 있어요. 지금은 규칙 추천을 보여 드려요.</p></section>`
-        : loading ? `<section class="card aislot"><b>🤖 AI 추천</b><p class="small" style="margin:6px 0 0">귤이가 고르는 중이에요…</p></section>`
+        : loading ? `<section class="card aislot"><b>🤖 AI 추천</b><p class="small loading" role="status" aria-live="polite" style="margin:6px 0 0">추천을 고르는 중…</p></section>`
         : done?.source === 'ai' ? `<section class="card aislot"><b>🤖 AI 추천</b> <span class="tag hot">AI가 골랐어요</span></section>`
         : `<section class="card aislot"><b>🤖 AI 추천</b>${done ? `<p class="small" style="margin:6px 0 8px">${esc(done.note)}</p>` : ''}
             <button class="btn line" data-act="ai-ask">${done ? '다시 물어보기' : 'AI에게 추천받기'}</button></section>`;

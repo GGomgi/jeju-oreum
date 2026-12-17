@@ -1,0 +1,38 @@
+// 하위 에이전트(AI 역할)가 쓰는 도구
+//   node server/ai-test-tool.mjs wait        답할 요청이 올 때까지 최대 45초 기다린다
+//   node server/ai-test-tool.mjs check <id>  .ai-test/outbox/<id>.json 이 약속한 형식인지 검사한다
+//   node server/ai-test-tool.mjs stop        STOP 파일을 만들어 에이전트를 멈춘다
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const dir = process.env.AI_TEST_DIR || path.join(ROOT, '.ai-test');
+const [cmd, arg] = process.argv.slice(2);
+const exists = p => fs.access(p).then(() => true, () => false);
+
+if (cmd === 'wait') {
+  const deadline = Date.now() + 45000;
+  while (Date.now() < deadline) {
+    if (await exists(path.join(dir, 'STOP'))) { console.log('STOP'); process.exit(0); }
+    const files = (await fs.readdir(path.join(dir, 'inbox')).catch(() => [])).filter(f => f.endsWith('.json')).sort();
+    for (const f of files) {
+      const id = f.replace('.json', '');
+      if (!(await exists(path.join(dir, 'outbox', f)))) { console.log(`PENDING ${id}\ninbox:  ${path.join(dir, 'inbox', f)}\noutbox: ${path.join(dir, 'outbox', f)}`); process.exit(0); }
+    }
+    await new Promise(r => setTimeout(r, 1000));
+  }
+  console.log('NONE');
+} else if (cmd === 'check') {
+  const { parseAnswer, validateAnswer } = await import(pathToFileURL(path.join(ROOT, 'js', 'ai.js')).href);
+  const oreums = JSON.parse(await fs.readFile(path.join(ROOT, 'oreums.json'), 'utf8'));
+  try {
+    const checked = validateAnswer(parseAnswer(await fs.readFile(path.join(dir, 'outbox', `${arg}.json`), 'utf8')), oreums);
+    console.log(checked.ok ? 'OK' : `ERROR: ${checked.error}`);
+  } catch (e) { console.log(`ERROR: ${e.message}`); }
+} else if (cmd === 'stop') {
+  await fs.mkdir(dir, { recursive: true }); await fs.writeFile(path.join(dir, 'STOP'), 'stop');
+  console.log('STOP 파일을 만들었어요. 에이전트가 곧 멈춰요.');
+} else {
+  console.log('사용법: wait | check <id> | stop');
+}
