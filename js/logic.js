@@ -392,8 +392,41 @@ export function scoreOreum(o, prefs, transport = '렌터카') {
 }
 
 // 점수가 높은 순서로 n곳 (같은 점수면 다녀오는 시간이 짧은 곳 먼저)
+const rankAll = (oreums, prefs, transport) => oreums.map(o => scoreOreum(o, prefs, transport))
+  .sort((a, b) => b.score - a.score || a.trip - b.trip || a.o.id - b.o.id);
+
 export function recommend(oreums, prefs, transport = '렌터카', n = 3) {
-  return oreums.map(o => scoreOreum(o, prefs, transport))
-    .sort((a, b) => b.score - a.score || a.trip - b.trip || a.o.id - b.o.id)
-    .slice(0, n);
+  return rankAll(oreums, prefs, transport).slice(0, n);
+}
+
+// ───────── 결과 화면: 다시 추천 받기 · 맞는 곳이 없을 때 ─────────
+// '조건에 맞는 오름' = 동행, 걷는 시간, 총 시간이 모두 맞는 곳 (풍경은 맞으면 더 좋은 점수)
+export const RECO_PAGES = 3;   // 다시 추천 받기를 누르면 1~3위 → 4~6위 → 7~9위 → 처음으로
+const isFit = r => r.hit.who && r.hit.walk && r.hit.time;
+
+export function recommendPage(oreums, prefs, transport = '렌터카', page = 0, n = 3) {
+  const ranked = rankAll(oreums, prefs, transport);
+  const pages = Math.max(1, Math.min(RECO_PAGES, Math.ceil(ranked.length / n)));
+  const p = ((page % pages) + pages) % pages;
+  const fits = ranked.filter(isFit).length;
+  return { items: ranked.slice(p * n, p * n + n), fits, page: p, pages, empty: fits === 0 };
+}
+
+const FIELD_NAME = { walk: '걷는 시간', time: '시간', who: '동행' };
+
+// 맞는 오름이 없을 때: 조건 하나를 바꾸면 몇 곳이 맞는지 (많이 맞는 순서, 많아야 2개)
+export function relaxHints(oreums, prefs, transport = '렌터카') {
+  const hints = [];
+  for (const key of ['walk', 'time', 'who']) {
+    const q = PREF_QUESTIONS.find(x => x.key === key);
+    const best = q.options.filter(op => op.value !== prefs[key])
+      .map(op => ({ key, value: op.value, label: op.label, count: rankAll(oreums, { ...prefs, [key]: op.value }, transport).filter(isFit).length }))
+      .filter(h => h.count > 0).sort((a, b) => b.count - a.count)[0];
+    if (best) hints.push({ ...best, text: `${FIELD_NAME[key]}을 '${best.label}'로 바꾸면 ${best.count}곳이 맞아요` });
+  }
+  return hints.sort((a, b) => b.count - a.count).slice(0, 2);
+}
+
+export function emptyReason(prefs) {
+  return `${optionLabel('who', prefs.who)} · ${optionLabel('walk', prefs.walk)} · ${optionLabel('time', prefs.time)} — 이 세 가지가 모두 맞는 오름이 아직 없어요.`;
 }

@@ -418,3 +418,32 @@ test('오름 그림: image는 images/ 안의 실제 파일이고 이름 규칙(�
   assert.ok(html.includes('AI로 만든 이미지'));
   assert.ok(html.includes('DEFAULT_ART') && html.includes('#F7F5F0') && html.includes('#0F7C86'));
 });
+
+test('결과 화면: 다시 추천 받기는 3곳씩 겹치지 않게 넘기고 처음으로 돌아온다', async () => {
+  const fs = await import('node:fs');
+  const list = JSON.parse(fs.readFileSync(new URL('../oreums.json', import.meta.url), 'utf8'));
+  const prefs = { who: '혼자', walk: 60, time: 240, scene: 'sea' };
+  const pages = [0, 1, 2].map(i => L.recommendPage(list, prefs, '렌터카', i).items.map(r => r.o.id));
+  assert.ok(pages.every(p => p.length === 3));
+  assert.equal(new Set(pages.flat()).size, 9);
+  assert.deepEqual(L.recommendPage(list, prefs, '렌터카', 3).items.map(r => r.o.id), pages[0]);
+  assert.equal(L.recommendPage(list, prefs, '렌터카', 0).pages, 3);
+});
+
+test('결과 화면: 동행·걷는 시간·총 시간이 모두 맞는 오름이 없으면 empty이고, 바꿀 조건을 알려 준다', async () => {
+  const fs = await import('node:fs');
+  const list = JSON.parse(fs.readFileSync(new URL('../oreums.json', import.meta.url), 'utf8'));
+  const none = { who: '혼자', walk: 999, time: 120, scene: 'sun' };
+  const r = L.recommendPage(list, none, '버스');
+  assert.equal(r.empty, true);
+  assert.equal(r.fits, 0);
+  assert.equal(r.items.length, 3);   // 빈 화면 뒤에 '가까운 곳'을 보여 줄 수 있다
+  const hints = L.relaxHints(list, none, '버스');
+  assert.ok(hints.length >= 1 && hints.length <= 2);
+  for (const h of hints) {
+    assert.ok(h.count > 0);
+    assert.equal(L.recommendPage(list, { ...none, [h.key]: h.value }, '버스').empty, false);   // 힌트대로 바꾸면 정말 나온다
+  }
+  assert.match(L.emptyReason(none), /혼자/);
+  assert.equal(L.recommendPage(list, { who: '커플', walk: 60, time: 240, scene: 'sun' }, '렌터카').empty, false);
+});

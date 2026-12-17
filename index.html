@@ -102,6 +102,21 @@
   .route { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin: 10px 0 8px; font-size: 13px; }
   .route span { background: var(--cream); border-radius: 8px; padding: 4px 8px; }
   .route i { font-style: normal; font-size: 12.5px; color: var(--ink-2); }
+  .facts { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 10px 0 0; }
+  .facts div { background: var(--cream, #F7F5F0); border-radius: 12px; padding: 8px 10px; }
+  .facts dt { font-size: 12.5px; color: var(--ink-2); margin: 0; }
+  .facts dd { font-size: 14.5px; font-weight: 700; margin: 2px 0 0; }
+  .more { margin-top: 10px; }
+  .more summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 700; color: var(--sea-ink); }
+  .recoload { text-align: center; padding: 26px 0 8px; }
+  .recoload .gyul-bob { display: inline-block; animation: bob 1.2s ease-in-out infinite; }
+  .recoload h1 { font-size: 20px; margin: 10px 0 4px; }
+  .skel { background: var(--white); border-radius: 18px; padding: 14px 16px; margin: 12px 0; }
+  .skel i { display: block; border-radius: 12px; background: linear-gradient(90deg, var(--sea-soft) 25%, #f1f8f8 50%, var(--sea-soft) 75%); background-size: 200% 100%; animation: shimmer 1.4s linear infinite; }
+  .skel .l1 { height: 16px; width: 45%; margin-bottom: 10px; } .skel .l2 { height: 120px; margin-bottom: 10px; } .skel .l3 { height: 14px; width: 80%; }
+  @keyframes bob { 50% { transform: translateY(-8px); } }
+  @keyframes shimmer { to { background-position: -200% 0; } }
+  @media (prefers-reduced-motion: reduce) { .recoload .gyul-bob, .skel i { animation: none; } }
   .pic { margin: 8px 0 10px; border-radius: 14px; overflow: hidden; background: var(--sea-soft); }
   .pic img, .pic svg { display: block; width: 100%; aspect-ratio: 4 / 3; object-fit: cover; }
   .pic figcaption { font-size: 12px; color: var(--ink-2); padding: 4px 10px 6px; background: var(--white); text-align: right; }
@@ -243,6 +258,8 @@ const state = {
   indoor: [],             // indoor.json (실내 장소 예시)
   prefs: {},              // 취향 입력 { who, walk, time, scene }
   prefStep: 0,
+  recoPage: 0,            // 다시 추천 받기: 몇 번째 3곳인지 (규칙 추천)
+  showNear: false,        // 맞는 오름이 없을 때 '가까운 곳'을 보여 줄지
   shareName: '',          // 복사 글 첫 줄에 넣을 받는 분 이름(선택)
   ai: null,               // AI 추천 상태: null | {status:'loading'} | {status:'done', result}
   layer: null,            // 지도 레이어: null이면 날씨 따라 (비 → 실내)
@@ -267,8 +284,9 @@ async function loadOreums() {
   render();
 }
 // 지금 결과 화면에 보이는 추천 3곳 (AI 답이 있으면 그것, 아니면 규칙 추천)
+const prefPage = () => L.recommendPage(state.oreums, state.prefs, state.trip.transport || '렌터카', state.recoPage);
 const prefItems = () => (state.ai?.status === 'done' ? state.ai.result.items : null)
-  || L.recommend(state.oreums, state.prefs, state.trip.transport || '렌터카').map(r => ({ o: r.o, title: null, reason: r.reason, tip: null, course: null, score: r.score, source: 'rules' }));
+  || prefPage().items.map(r => ({ o: r.o, title: null, reason: r.reason, tip: null, course: null, score: r.score, source: 'rules' }));
 const allPlaces = () => [...(state.oreums || []), ...state.indoor];
 const oreumById = id => allPlaces().find(o => o.id === id);
 const MONTH = new Date(TODAY).getMonth() + 1;
@@ -571,29 +589,62 @@ const VIEWS = {
       const p = state.prefs, tr = state.trip.transport || '렌터카', connected = AI.isAiConnected(AI_CONFIG);
       const sum = `${esc(p.who)} · ${p.walk >= 999 ? '오래 걸어도' : `${p.walk}분 안쪽`} · ${p.time >= 600 ? '하루 종일' : `${p.time / 60}시간`} · ${esc(L.sceneLabel(p.scene))}`;
       const loading = state.ai?.status === 'loading', done = state.ai?.status === 'done' ? state.ai.result : null;
+
+      // ① 고르는 동안: 귤이가 통통 튀는 로딩 화면
+      if (loading) return `
+        <div class="recoload" role="status" aria-live="polite">
+          <span class="gyul-bob">${gyul(72)}</span>
+          <h1>추천을 고르는 중…</h1>
+          <p class="sub" style="margin:0">귤이가 취향에 맞는 오름 3곳을 찾고 있어요.</p>
+        </div>
+        ${[1, 2, 3].map(() => `<div class="skel" aria-hidden="true"><i class="l1"></i><i class="l2"></i><i class="l3"></i></div>`).join('')}`;
+
+      // ② 맞는 오름이 없을 때 (AI 답이 없고, 동행·걷는 시간·총 시간이 모두 맞는 곳이 0)
+      const page = prefPage();
+      if (!done && page.empty && !state.showNear) {
+        const hints = L.relaxHints(state.oreums, p, tr);
+        return `
+        <div class="top"><button class="back" data-act="pref-edit" aria-label="취향 바꾸기">‹</button><h1>딱 맞는 곳이 없어요</h1></div>
+        <p class="sub">${sum}</p>
+        ${say('조건을 조금만 바꿔 볼까요?')}
+        <section class="card empty">
+          <div class="pic noimg" aria-hidden="true" style="margin-top:0">${DEFAULT_ART}</div>
+          <p style="margin:0 0 6px;font-weight:700">${esc(L.emptyReason(p))}</p>
+          ${tr !== '렌터카' ? `<p class="small" style="margin:0 0 8px">${esc(tr)}로 다니면 오가는 시간이 길어져서 더 어려울 수 있어요.</p>` : ''}
+          ${hints.map(h => `<button class="btn line" data-act="relax" data-key="${h.key}" data-value="${esc(h.value)}">${esc(h.text)}</button>`).join('')}
+        </section>
+        <button class="btn main" data-act="pref-edit">취향 바꾸기</button>
+        <button class="btn line" data-act="show-near">가까운 곳 3곳 보기</button>`;
+      }
+
       const items = prefItems();
-      const slot = !connected ? `
-          <section class="card aislot off"><b>🤖 AI 추천</b> <span class="tag">연결 안 함</span>
-            <p class="small" style="margin:6px 0 0">AI를 연결하면 코스 설명까지 받을 수 있어요. 지금은 규칙 추천을 보여 드려요.</p></section>`
-        : loading ? `<section class="card aislot"><b>🤖 AI 추천</b><p class="small loading" role="status" aria-live="polite" style="margin:6px 0 0">추천을 고르는 중…</p></section>`
-        : done?.source === 'ai' ? `<section class="card aislot"><b>🤖 AI 추천</b> <span class="tag hot">AI가 골랐어요</span></section>`
+      const nearNote = !done && page.empty ? `<p class="small" style="margin:0 0 8px">딱 맞는 곳은 없어서, 조건에 가까운 곳을 골랐어요.</p>` : '';
+      const slot = !connected ? '' :
+        done?.source === 'ai' ? `<section class="card aislot"><b>🤖 AI 추천</b> <span class="tag hot">AI가 골랐어요</span></section>`
         : `<section class="card aislot"><b>🤖 AI 추천</b>${done ? `<p class="small" style="margin:6px 0 8px">${esc(done.note)}</p>` : ''}
             <button class="btn line" data-act="ai-ask">${done ? '다시 물어보기' : 'AI에게 추천받기'}</button></section>`;
       return `
-        <div class="top"><button class="back" data-act="pref-edit" aria-label="취향 다시 고르기">‹</button><h1>이런 오름 어때요?</h1></div>
+        <div class="top"><button class="back" data-act="pref-edit" aria-label="취향 바꾸기">‹</button><h1>이런 오름 어때요?</h1></div>
         <p class="sub">${sum}</p>
         ${say('취향에 맞춰 3곳을 골랐어요.')}
-        ${slot}
+        ${nearNote}${slot}
         ${items.map((r, i) => `
           <article class="course reco">
-            <div class="head"><b><span class="rank">${i + 1}</span> ${esc(r.o.name)}</b><span class="small">${r.score === null ? 'AI 추천' : `${r.score}점 / ${L.MAX_SCORE}점`}</span></div>
+            <div class="head"><b><span class="rank">${i + 1}</span> ${esc(r.o.name)}</b>${r.score === null ? '<span class="tag hot">AI 추천</span>' : ''}</div>
             ${oreumPic(r.o)}
             ${r.title ? `<p style="margin:2px 0 6px;font-weight:700">${esc(r.title)}</p>` : ''}
             <p class="why">${esc(r.reason)}</p>
-            ${r.tip ? `<p class="small" style="margin:8px 0 0">💡 ${esc(r.tip)}</p>` : ''}
-            ${r.course ? `<ol class="steps">${[['depart', '출발'], ['oreum', '오름'], ['nearby', '근처']].map(([k, n]) => `<li><b>${n}</b> ${esc(r.course[k])}</li>`).join('')}</ol>` : ''}
-            <p class="small" style="margin:6px 0 0">${esc(r.o.summary)}</p>
-            <div style="margin-top:6px"><span class="tag">난이도 ${esc(r.o.difficulty)}</span>${r.o.mood_tags.map(t => `<span class="tag">${esc(t)}</span>`).join('')}</div>
+            <dl class="facts">
+              <div><dt>오르는 시간</dt><dd>${esc(r.o.walking_time)}</dd></div>
+              <div><dt>난이도</dt><dd>${esc(r.o.difficulty)}</dd></div>
+            </dl>
+            <p class="small" style="margin:6px 0 0"><span class="tag warn" title="${esc((r.o.check_needed || []).join(' / '))}">확인 필요</span> 시간과 난이도는 공식 자료와 맞춰 보는 중이에요.</p>
+            <details class="more"><summary>자세히 보기</summary>
+              ${r.tip ? `<p class="small" style="margin:4px 0 0">💡 ${esc(r.tip)}</p>` : ''}
+              ${r.course ? `<ol class="steps">${[['depart', '출발'], ['oreum', '오름'], ['nearby', '근처']].map(([k, n]) => `<li><b>${n}</b> ${esc(r.course[k])}</li>`).join('')}</ol>` : ''}
+              <p class="small" style="margin:6px 0 0">${esc(r.o.summary)}</p>
+              <div style="margin-top:6px">${r.o.mood_tags.map(t => `<span class="tag">${esc(t)}</span>`).join('')}</div>
+            </details>
             <button class="btn main" data-act="pref-open" data-id="${r.o.id}">지도에서 보기</button>
           </article>`).join('')}
         <section class="card sharebox">
@@ -601,7 +652,10 @@ const VIEWS = {
           <input id="share-name" class="nameinput" type="text" maxlength="10" autocomplete="off" placeholder="예: 하은" value="${esc(state.shareName)}">
           <button class="btn main" data-act="pref-copy">결과 복사하기</button>
         </section>
-        <button class="btn line" data-act="pref-edit">취향 다시 고르기</button>`;
+        <div class="two">
+          <button class="btn line" data-act="pref-again">다시 추천 받기</button>
+          <button class="btn line" data-act="pref-edit">취향 바꾸기</button>
+        </div>`;
     },
   },
 
@@ -654,13 +708,21 @@ const ACTS = {
     state.prefs[q.key] = opt.value;
     if (state.prefStep < L.PREF_QUESTIONS.length - 1) go('prefs', { prefStep: state.prefStep + 1 }); else render();
   },
-  'pref-go': () => { if (L.prefsDone(state.prefs)) go('prefsResult', { ai: null }); },
+  'pref-go': () => { if (L.prefsDone(state.prefs)) go('prefsResult', { ai: null, recoPage: 0, showNear: false }); },
+  // 다시 추천 받기: AI가 연결돼 있으면 AI에게 다시 묻고, 아니면 규칙 추천의 다음 3곳(4~6위 → 7~9위 → 처음)
+  'pref-again': () => {
+    if (AI.isAiConnected(AI_CONFIG)) return ACTS['ai-ask']();
+    state.ai = null; state.recoPage = state.recoPage + 1; render(); $screen.scrollTop = 0;
+    toast(prefPage().page === 0 ? '처음 추천으로 돌아왔어요.' : '다른 오름 3곳을 골랐어요.');
+  },
+  'relax': d => { const v = Number(d.value); state.prefs = { ...state.prefs, [d.key]: Number.isNaN(v) ? d.value : v }; state.recoPage = 0; state.showNear = false; render(); $screen.scrollTop = 0; },
+  'show-near': () => { state.showNear = true; render(); $screen.scrollTop = 0; },
   'pref-copy': async () => {
     const text = L.recommendShareText(prefItems(), { name: state.shareName });
     try { await navigator.clipboard.writeText(text); toast('복사했어요. 메신저에 붙여 넣으세요.'); }
     catch { toast('복사가 안 돼요. 화면을 캡처해 보내 주세요.'); }
   },
-  'pref-edit': () => go('prefs', { prefStep: 0, ai: null }),
+  'pref-edit': () => go('prefs', { prefStep: 0, ai: null, recoPage: 0, showNear: false }),
   'ai-ask': async () => {
     state.ai = { status: 'loading' }; render();
     const result = await AI.getRecommendations({
