@@ -220,3 +220,30 @@ test('비 오는 날 AI가 비 오는 날 불가한 오름을 고르면 규칙 �
   assert.equal(rainOk.source, 'ai');
   assert.ok(rainOk.items.every(i => i.title && i.tip && i.course.depart && i.course.nearby));
 });
+
+test('고정 지시: 점검에서 나온 4가지 규칙이 들어 있고 서로 부딪히지 않는다', async () => {
+  const p = await readFile(new URL('../prompts/system-prompt.md', import.meta.url), 'utf8');
+  const sec = h => p.slice(p.indexOf(h), p.indexOf('\n# ', p.indexOf(h) + 1) < 0 ? undefined : p.indexOf('\n# ', p.indexOf(h) + 1));
+  // 1. 없다는 말 금지, 느낌 말 금지
+  assert.ok(sec('# 확인 필요 정보').includes('없다는 말을 하지 않는다'));
+  assert.ok(sec('# 확인 필요 정보').includes('"~는 없어요"') || p.includes('"~는 없어요"'));
+  assert.ok(sec('# 동행별로 먼저 말할 것').includes('느낌 말은 쓰지 않는다'));
+  // 2. 노을은 summary에 있을 때만, 보장하는 말 금지
+  assert.ok(sec('# 동행별로 먼저 말할 것').includes('`summary`에 "노을"이 있는 오름에만'));
+  assert.ok(sec('# 답의 형식').includes('보장하는 말은 쓰지 않고'));
+  assert.ok(!/노을 때 사진/.test(p), '어색한 문장은 지웠다');
+  // 3. 문장 하나에 정보 하나, 시간이 빠듯하다는 말은 reason이 아니라 tip
+  assert.ok(sec('# 답의 형식').includes('각 문장에는 정보 하나만 담는다'));
+  const r6 = p.split('\n').find(l => l.startsWith('6. '));
+  assert.ok(r6.includes('`tip`에') && r6.includes('`reason`에는 쓰지 않는다'), '규칙 6');
+  // 4. 세 곳의 첫 문장은 서로 다르게
+  assert.ok(sec('# 동행별로 먼저 말할 것').includes('첫 문장은 서로 다르게'));
+  // 규칙 5와 6이 같은 말(시간이 빠듯해요를 reason에 쓰라)을 하지 않는다
+  const r5 = p.split('\n').find(l => l.startsWith('5. '));
+  assert.ok(!r5.includes('`reason`에 짧게'), '규칙 5는 reason에 쓰라고 하지 않는다');
+  // 예시 글은 새 규칙을 지킨다: 보장하는 말 없음, 둘째 문장에 풍경 하나
+  const ex = JSON.parse(p.match(/^\{"id": 12.*\}$/m)[0]);
+  assert.ok(!/놓치지|꼭 볼/.test(ex.tip + ex.reason));
+  assert.ok(!/[,]|고 |지만/.test(ex.reason.split(/(?<=[.!?])\s+/)[1]), '둘째 문장은 사실을 잇지 않는다');
+  assert.ok(!/없어요|안 보여요/.test(ex.reason));
+});
