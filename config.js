@@ -20,8 +20,11 @@ export const AI_CONFIG = {
   chatEndpoint: '',
   chatTimeoutMs: 30000,
 
-  // 가입·로그인·기록 서버 주소(같은 사이트면 '/api'). 비워 두면 로그인은 안 쓰고 '로그인 없이 쓰기'만 돼요.
-  // 가입자와 기록은 서버의 JSON 파일에 저장하고, 비밀번호는 해시로만 저장합니다. (브라우저에는 저장하지 않아요)
-  authEndpoint: '',
+  // 가입·로그인·기록은 Supabase에 저장합니다. 비밀번호는 Supabase가 해시로만 저장해요. (supabase/schema.sql)
+  // 둘 다 비워 두면 로그인은 안 쓰고 '로그인 없이 쓰기'만 돼요.
+  // ⚠️ 여기에는 '공개용 키'(anon 또는 publishable)만 넣습니다. secret·service_role 키와 DB 비밀번호는 절대 넣지 마세요.
+  //    (비밀 키가 들어 있으면 앱이 로그인을 쓰지 않습니다)
+  supabaseUrl: '',   // 예: https://abcdxyz.supabase.co
+  supabaseKey: '',   // 예: sb_publishable_...  (또는 eyJ... 로 시작하는 anon 키)
   authTimeoutMs: 10000,
 };

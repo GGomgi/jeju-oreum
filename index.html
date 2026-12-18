@@ -380,9 +380,9 @@ const planB = () => {
     ? L.dayPlans(state.indoor, state.oreums, { ...opt, amStart: '10:00', pmStart: state.weather.until })
     : L.planBCourses(state.oreums, { ...opt, start: planStart() });
 };
-// ───────── 가입·로그인·기록 (서버가 맡는다. 브라우저에는 아무것도 저장하지 않는다) ─────────
+// ───────── 가입·로그인·기록 (Supabase가 맡는다. 로그인 없이 쓰면 브라우저에 아무것도 저장하지 않는다) ─────────
 const authOn = () => AUTH.isAuthConnected(AI_CONFIG);
-async function refreshMe() {                       // 새로 열었을 때 이미 로그인된 상태인지 서버에 물어본다
+async function refreshMe() {                       // 새로 열었을 때 이미 로그인된 상태인지 확인한다 (로그인한 적 없으면 요청 없이 끝)
   if (!authOn()) return;
   const r = await AUTH.me(AI_CONFIG), id = r.ok ? (r.data?.id ?? null) : null;
   if (id !== state.user) { state.user = id; state.records = null; if (['hello', 'me'].includes(state.screen)) render(); }
@@ -456,7 +456,7 @@ const VIEWS = {
   hello: {
     html: () => {
       const on = authOn();
-      const note = !on ? '로그인은 시험 서버에서만 쓸 수 있어요. 지금은 로그인 없이 써 주세요.'
+      const note = !on ? '지금은 로그인을 쓸 수 없어요. 로그인 없이 써 주세요.'
         : state.user ? `${esc(state.user)}님으로 로그인 중이에요.`
         : '로그인하면 정한 코스와 취향이 기록으로 남아요. 로그인 없이 쓰면 기록은 남기지 않아요.';
       return `
@@ -524,7 +524,7 @@ const VIEWS = {
         <p class="small" style="margin-top:12px">정한 코스와 고른 취향만 기록으로 남아요. 이름·전화번호·이메일은 받지 않아요.</p>`
       : `
         ${say('로그인 없이 쓰는 중이에요. 기록은 남기지 않아요.')}
-        ${authOn() ? '<button class="btn main" data-act="auth-open">로그인하고 쓰기</button>' : '<div class="card small">로그인은 시험 서버에서만 쓸 수 있어요.</div>'}`}`;
+        ${authOn() ? '<button class="btn main" data-act="auth-open">로그인하고 쓰기</button>' : '<div class="card small">지금은 로그인을 쓸 수 없어요.</div>'}`}`;
     },
     after: () => { if (state.user && state.records === null && !state.recordsBusy) loadRecords(); },
   },

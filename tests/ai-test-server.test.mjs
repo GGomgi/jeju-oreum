@@ -24,7 +24,7 @@ test('시험 서버: /config.js만 시험용 설정으로 바꿔 보낸다 (저�
   const t = await (await fetch(`http://127.0.0.1:${s.address().port}/config.js`)).text();
   assert.match(t, /provider: 'proxy'/);
   assert.match(t, new RegExp(`http://localhost:${s.address().port}/api/recommend`));
-  assert.ok(!/key|token|secret/i.test(t.replace(/\/\/.*\n/g, '')));
+  assert.ok(!/key|token|secret/i.test(t.replace(/\/\/.*\n/g, '').replace(/supabaseKey/g, '')));
   assert.match(await fs.readFile(path.join(ROOT, 'config.js'), 'utf8'), /provider: 'none'/);
 }));
 

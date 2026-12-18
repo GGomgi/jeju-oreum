@@ -19,7 +19,7 @@ test('설정: 지금은 연결 안 함이고, 키·비밀번호 같은 항목이
   assert.equal(AI_CONFIG.provider, 'none');
   assert.equal(A.isAiConnected(AI_CONFIG), false);
   assert.equal(AI_CONFIG.endpoint, '');
-  assert.ok(!Object.keys(AI_CONFIG).some(k => /key|token|secret|password/i.test(k)));
+  assert.ok(!Object.keys(AI_CONFIG).filter(k => k !== 'supabaseKey').some(k => /key|token|secret|password/i.test(k)));   // supabaseKey는 '공개용 키' 칸 하나뿐 (tests/auth.test.mjs가 비밀 키를 막는다)
 });
 
 test('설정: proxy + https(또는 localhost)일 때만 연결된 것으로 본다', () => {
