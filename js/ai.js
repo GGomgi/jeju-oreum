@@ -129,12 +129,60 @@ export function buildChatRequest({ message, history = [] }) {
   };
 }
 
-export function validateChatAnswer(answer) {
+// 코스 카드: 조건은 정해진 말만, 곳은 1~3개이고 id와 name이 oreums.json과 맞아야 한다 (AI가 없는 오름을 만들지 못하게)
+export const COURSE_CHOICES = {
+  transport: ['렌터카', '택시', '버스'],
+  time: ['2시간', '반나절', '하루 종일'],
+  who: ['혼자', '연인', '가족', '친구'],
+};
+export const COURSE_REASON_MAX = 40;
+export const COURSE_STOPS_MAX = 3;
+
+export function validateCourse(course, oreums = []) {
+  if (!course || typeof course !== 'object' || Array.isArray(course)) return { ok: false, error: 'course 모양이 달라요' };
+  const cond = course.conditions && typeof course.conditions === 'object' ? course.conditions : {};
+  const conditions = {};
+  for (const [k, list] of Object.entries(COURSE_CHOICES)) {
+    const v = cond[k] ?? null;
+    if (v !== null && !list.includes(v)) return { ok: false, error: `conditions.${k}는 ${list.join('·')} 중 하나이거나 null이어야 해요` };
+    conditions[k] = v;
+  }
+  const stops = course.stops;
+  if (!Array.isArray(stops) || stops.length < 1 || stops.length > COURSE_STOPS_MAX) return { ok: false, error: `stops는 1~${COURSE_STOPS_MAX}곳이어야 해요` };
+  const seen = new Set(), out = [];
+  for (const st of stops) {
+    const o = oreums.find(x => x.id === st?.id);
+    if (!o) return { ok: false, error: `stops의 id ${st?.id}는 오름 목록에 없어요` };
+    if (st.name !== o.name) return { ok: false, error: `id ${o.id}는 "${o.name}"인데 name이 "${st.name}"이에요` };
+    if (seen.has(o.id)) return { ok: false, error: `같은 오름(${o.name})을 두 번 골랐어요` };
+    const reason = typeof st.reason === 'string' ? st.reason.trim() : '';
+    if (!reason) return { ok: false, error: `${o.name}의 reason이 비어 있어요` };
+    if (reason.includes('\n')) return { ok: false, error: `${o.name}의 reason은 줄바꿈 없이 한 줄이어야 해요` };
+    if (reason.length > COURSE_REASON_MAX) return { ok: false, error: `${o.name}의 reason은 ${COURSE_REASON_MAX}자 안이어야 해요` };
+    seen.add(o.id); out.push({ id: o.id, name: o.name, reason });
+  }
+  return { ok: true, course: { conditions, stops: out } };
+}
+
+// 맨 위에 보여 줄 조건 한 줄: "렌터카 · 반나절 · 연인" (모르는 조건은 '상관없음')
+export function conditionLine(c = {}) {
+  return [c.transport || '이동수단 상관없음', c.time || '시간 상관없음', c.who || '동행 상관없음'].join(' · ');
+}
+
+// 지난 말로 보낼 때 코스 카드를 글로 풀어 준다 (AI가 앞에서 어떤 코스를 보여 줬는지 알 수 있게)
+export function chatHistoryText(m) {
+  if (!m?.course) return m?.text ?? '';
+  return `${m.text} [보여 준 코스: ${conditionLine(m.course.conditions)} / ${m.course.stops.map(x => x.name).join(' → ')}]`;
+}
+
+export function validateChatAnswer(answer, oreums = []) {
   const a = answer?.answer;
   if (typeof a !== 'string' || !a.trim()) return { ok: false, error: 'answer가 비어 있어요' };
   if (a.includes('\n')) return { ok: false, error: 'answer는 줄바꿈 없이 한 덩어리여야 해요' };
   if (a.trim().length > CHAT_ANSWER_MAX) return { ok: false, error: `answer는 ${CHAT_ANSWER_MAX}자 안이어야 해요` };
-  return { ok: true, answer: a.trim() };
+  if (answer.course === undefined || answer.course === null) return { ok: true, answer: a.trim() };
+  const c = validateCourse(answer.course, oreums);
+  return c.ok ? { ok: true, answer: a.trim(), course: c.course } : c;
 }
 
 const HELPER_FAIL = {
@@ -146,8 +194,9 @@ const HELPER_FAIL = {
 };
 export const helperFailText = reason => HELPER_FAIL[reason] || HELPER_FAIL.network;
 
-// 성공하면 { ok: true, answer }, 아니면 { ok: false, reason }  (reason: off | http | format | timeout | network)
-export async function askHelper({ config, message, history = [], fetchImpl = globalThis.fetch }) {
+// 성공하면 { ok: true, answer, course? }, 아니면 { ok: false, reason }  (reason: off | http | format | timeout | network)
+// course는 코스 카드 데이터 (oreums.json과 맞는지 검사한다)
+export async function askHelper({ config, message, history = [], oreums = [], fetchImpl = globalThis.fetch }) {
   if (!isChatConnected(config)) return { ok: false, reason: 'off' };
   const req = buildChatRequest({ message, history });
   if (!req.message) return { ok: false, reason: 'format' };
@@ -155,8 +204,8 @@ export async function askHelper({ config, message, history = [], fetchImpl = glo
   try {
     const res = await fetchImpl(config.chatEndpoint, { method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: ctl.signal, body: JSON.stringify(req) });
     if (!res.ok) return { ok: false, reason: 'http', status: res.status };
-    let checked; try { checked = validateChatAnswer(parseAnswer(await res.text())); } catch { return { ok: false, reason: 'format' }; }
-    return checked.ok ? { ok: true, answer: checked.answer } : { ok: false, reason: 'format' };
+    let checked; try { checked = validateChatAnswer(parseAnswer(await res.text()), oreums); } catch { return { ok: false, reason: 'format' }; }
+    return checked.ok ? { ok: true, answer: checked.answer, ...(checked.course ? { course: checked.course } : {}) } : { ok: false, reason: 'format' };
   } catch (e) {
     return { ok: false, reason: e?.name === 'AbortError' ? 'timeout' : 'network' };
   } finally {

@@ -121,6 +121,24 @@
   .msg.bot .bubble { background: var(--white); border-bottom-left-radius: 6px; }
   .msg.me .bubble { background: var(--sea); color: #fff; border-bottom-right-radius: 6px; }
   .msg.note .bubble { background: var(--sea-soft); color: var(--sea-ink); }
+  /* 코스 카드 (도우미가 코스를 짜 줬을 때) */
+  .cblock { margin: -2px 0 0; display: flex; flex-direction: column; gap: 8px; }
+  .csum { align-self: flex-start; max-width: 100%; background: var(--sea-soft); color: var(--sea-ink); border-radius: 999px; padding: 6px 12px; font-size: 13.5px; font-weight: 700; }
+  .ccards { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+  .ccard { display: flex; gap: 10px; background: var(--white); border: 1px solid var(--line); border-radius: 16px; padding: 10px 12px; }
+  .ccard .no { flex: none; width: 28px; height: 28px; border-radius: 50%; background: var(--sea); color: #fff; font-weight: 800; font-size: 14px; display: flex; align-items: center; justify-content: center; }
+  .ccard .body { min-width: 0; flex: 1; }
+  .ccard .nm { display: flex; align-items: center; flex-wrap: wrap; gap: 6px; font-size: 16px; }
+  .ccard .nm .tag { margin: 0; }
+  .ccard .meta { font-size: 13.5px; color: var(--ink-2); margin-top: 3px; }
+  .ccard .cwhy { font-size: 14.5px; margin-top: 4px; overflow-wrap: anywhere; }
+  .cbtns { display: flex; gap: 8px; }
+  .cbtns > * { flex: 1; min-height: 44px; border-radius: 14px; font: inherit; font-size: 14.5px; font-weight: 700; }
+  .cbtns button { cursor: pointer; border: 2px solid var(--sea); background: var(--white); color: var(--sea-ink); }
+  .cbtns button.main { background: var(--sea); color: #fff; }
+  .cdone { display: flex; align-items: center; justify-content: center; background: var(--sea-soft); color: var(--sea-ink); }
+  .cchips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .cchips button { min-height: 44px; padding: 0 16px; border-radius: 999px; border: 2px solid var(--line); background: var(--white); font: inherit; font-size: 14.5px; font-weight: 700; cursor: pointer; color: var(--ink); }
   .bubble.thinking { color: var(--ink-2); }
   .bubble.thinking::after { content: ""; display: inline-block; width: 12px; height: 12px; margin-left: 8px; vertical-align: -2px; border: 2px solid var(--line); border-top-color: var(--sea); border-radius: 50%; animation: spin .8s linear infinite; }
   @media (prefers-reduced-motion: reduce) { .bubble.thinking::after { animation: none; } }
@@ -710,9 +728,29 @@ const VIEWS = {
 // ───────── 오름 도우미 대화 (오른쪽 아래 아이콘 → 열리는 창) ─────────
 const chatBubble = (m, extra = '') => `<div class="msg ${m.role}${extra}">${m.role === 'bot' ? `<span class="av">${gyul(32)}</span>` : ''}<div class="bubble">${esc(m.text)}</div></div>`;
 const chatState = () => (state.chat ||= { msgs: [{ role: 'bot', text: AI.CHAT_GREETING, skip: true }], busy: false });
+const TRANSPORT_ICON = { 렌터카: '🚗', 택시: '🚕', 버스: '🚌' };
+// 도우미가 짠 코스를 카드로: 맨 위 조건 한 줄 → 오름마다 카드(순서·이름·난이도·오르는 시간·이유) → 버튼
+function courseBlockHtml(m, i) {
+  const c = m.course, cond = c.conditions, isFixed = !!m.fixed && state.fixed === m.fixed;
+  const cards = c.stops.map((st, n) => { const o = oreumById(st.id); return `
+    <li class="ccard"><span class="no" aria-label="${n + 1}번째">${n + 1}</span><div class="body">
+      <div class="nm"><b>${esc(st.name)}</b>${o?.difficulty ? `<span class="tag">${esc(o.difficulty)}</span>` : ''}<span class="tag warn" title="${esc((o?.check_needed || []).join(' / '))}">확인 필요</span></div>
+      <div class="meta">🚶 ${esc(o?.walking_time ?? '')}</div>
+      <div class="cwhy">${esc(st.reason)}</div></div></li>`; }).join('');
+  const chips = [['이동수단', '이동수단을 바꾸고 싶어요'], ['시간', '시간을 바꾸고 싶어요'], ['함께 가는 사람', '함께 가는 사람을 바꾸고 싶어요']];
+  return `<div class="cblock" role="group" aria-label="도우미가 짠 코스">
+    <div class="csum">${TRANSPORT_ICON[cond.transport] || '🧭'} ${esc(AI.conditionLine(cond))}</div>
+    <ol class="ccards">${cards}</ol>
+    <div class="cbtns">
+      ${isFixed ? '<div class="cdone">📌 오늘 일정으로 정했어요</div>' : `<button type="button" class="main" data-act="chat-fix" data-i="${i}">이 코스로 정하기</button>`}
+      <button type="button" data-act="chat-change" data-i="${i}" aria-expanded="${!!m.changing}">조건 바꾸기</button>
+    </div>
+    ${m.changing ? `<div class="cchips" role="group" aria-label="바꿀 조건">${chips.map(([l, q]) => `<button type="button" data-act="chat-quick" data-q="${esc(q)}">${l}</button>`).join('')}</div>` : ''}
+  </div>`;
+}
 function chatListHtml() {
   const c = chatState(), on = AI.isChatConnected(AI_CONFIG);
-  return c.msgs.map(m => chatBubble(m)).join('')
+  return c.msgs.map((m, i) => chatBubble(m, m.course ? ' has-course' : '') + (m.course ? courseBlockHtml(m, i) : '')).join('')
     + (on ? '' : chatBubble({ role: 'bot', text: AI.helperFailText('off') }, ' note'))
     + (c.busy ? `<div class="msg bot"><span class="av">${gyul(32)}</span><div class="bubble thinking" role="status">생각하는 중…</div></div>` : '');
 }
@@ -723,10 +761,12 @@ function syncChat() {
   document.getElementById('chat-fab').hidden = !tab || state.chatOpen;
   document.getElementById('chat-panel').hidden = !state.chatOpen;
 }
-function paintChat() {
+function paintChat({ jump = false } = {}) {
   if (!state.chatOpen) return;
   const list = document.getElementById('chat-list'), c = chatState(), on = AI.isChatConnected(AI_CONFIG);
   list.innerHTML = chatListHtml(); list.scrollTop = list.scrollHeight;
+  const last = [...list.querySelectorAll('.msg.has-course')].pop();   // 새 코스는 말풍선부터 보이게 (카드가 길어도 첫 줄이 잘리지 않게)
+  if (jump && last && c.msgs.at(-1)?.course) list.scrollTop = last.offsetTop - list.offsetTop - 8;
   const input = document.getElementById('chat-input'), btn = document.getElementById('chat-send');
   input.disabled = btn.disabled = !on || c.busy;
   input.placeholder = on ? '예: 새별오름은 몇 분 걸려요?' : '연결되면 물어볼 수 있어요';
@@ -740,12 +780,12 @@ function setChatOpen(open) {
 async function sendChat(raw) {
   const c = chatState(), text = String(raw).trim().slice(0, AI.CHAT_MAX);
   if (!text || c.busy || !AI.isChatConnected(AI_CONFIG)) return;
-  const history = c.msgs.filter(m => !m.skip);            // 인사말과 오류 안내는 지난 말로 보내지 않는다
+  const history = c.msgs.filter(m => !m.skip).map(m => ({ role: m.role, text: AI.chatHistoryText(m) }));   // 인사말·오류 안내는 빼고, 코스 카드는 글로 풀어 보낸다
   c.msgs.push({ role: 'me', text }); c.busy = true; paintChat();
-  const r = await AI.askHelper({ config: AI_CONFIG, message: text, history });
+  const r = await AI.askHelper({ config: AI_CONFIG, message: text, history, oreums: state.oreums || [] });
   c.busy = false;
-  c.msgs.push(r.ok ? { role: 'bot', text: r.answer } : { role: 'bot', text: AI.helperFailText(r.reason), skip: true });
-  paintChat();
+  c.msgs.push(r.ok ? { role: 'bot', text: r.answer, ...(r.course ? { course: r.course } : {}) } : { role: 'bot', text: AI.helperFailText(r.reason), skip: true });
+  paintChat({ jump: true });
 }
 document.getElementById('chat-fab').addEventListener('click', () => setChatOpen(true));
 document.getElementById('chat-close').addEventListener('click', () => setChatOpen(false));
@@ -832,6 +872,17 @@ const ACTS = {
   'remove-stop': d => { state.course = L.removeStop(state.course, Number(d.id), allPlaces()); render(); toast('뺐어요. 시간표를 다시 짰어요.'); },
   'fix': () => { state.fixed = state.course; render(); $screen.scrollTop = 0; },
   'unfix': () => { state.fixed = null; go('planb'); },
+  // 오름 도우미가 짠 코스 카드
+  'chat-fix': d => {
+    const c = chatState(), m = c.msgs[Number(d.i)]; if (!m?.course) return;
+    const stops = m.course.stops.map(x => oreumById(x.id)).filter(Boolean);
+    const course = L.buildCourse(stops, { start: planStart(), transport: m.course.conditions.transport || state.trip.transport || '렌터카' });
+    c.msgs.forEach(x => { x.fixed = null; }); m.fixed = course;          // 정한 코스는 한 번에 하나
+    state.course = course; state.fixed = course; state.courseFrom = 'today';
+    go('today'); setChatOpen(false); toast('정했어요! 오늘 탭 맨 위에 둘게요.');
+  },
+  'chat-change': d => { const m = chatState().msgs[Number(d.i)]; if (m?.course) { m.changing = !m.changing; paintChat(); } },
+  'chat-quick': d => { chatState().msgs.forEach(m => { m.changing = false; }); sendChat(d.q); },
   'restore': () => { state.fixed = null; render(); toast('원래 일정으로 되돌렸어요.'); },
   'navigate': () => toast(`${L.josa(state.fixed.stops[0].name, '으로', '로')} 길찾기를 열어요. (시연: 지도 앱 연결은 다음에)`),
   'share': async () => {

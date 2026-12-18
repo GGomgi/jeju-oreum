@@ -313,16 +313,70 @@ test('도우미 고정 지시(에이전트형): 조건 묻기·코스 짜기·�
   // 예시: 새별오름 시간은 데이터 값 그대로
   const sb = oreums.find(o => o.name === '새별오름');
   assert.ok(p.includes(`새별오름은 ${sb.walking_time}이에요.`));
-  // 예시 답 자체가 형식을 지킨다
-  for (const m of p.matchAll(/^\{ "answer": "(.+)" \}$/gm)) assert.equal(A.validateChatAnswer({ answer: m[1] }).ok, true);
-  // 물음표가 있는 예시는 코스 조건 묻기 둘뿐이고, 둘 다 보기를 괄호로 붙이며 질문은 2개 이하다
-  const asks = [...p.matchAll(/^\{ "answer": "([^"]*[?？][^"]*)" \}$/gm)].map(m => m[1]);
-  assert.equal(asks.length, 2);
-  for (const a of asks) { assert.ok((a.match(/[?？]/g) || []).length <= 2); assert.match(a, /\([^)]*·[^)]*\)/); }
-  // 코스 예시는 300자 안이고, 데이터에 없는 장소(식당·카페)를 말하지 않는다
-  for (const m of p.matchAll(/^\{ "answer": "(.+)" \}$/gm)) { assert.ok(m[1].length <= 300); assert.ok(!/식당|맛집|카페|흑돼지/.test(m[1])); }
-  // 코스 예시의 오름은 실제 이름이고, 방문 순서가 규칙(노을 있는 곳은 마지막)과 맞다
-  const order = n => p.indexOf(`② ${n}`);
-  assert.ok(p.includes('① 도두봉') && order('사라봉') > 0 && oreums.find(o => o.name === '사라봉').summary.includes('노을'));
-  assert.ok(p.includes('① 성산일출봉') && order('새별오름') > 0 && oreums.find(o => o.name === '새별오름').summary.includes('노을'));
+  // 예시(# 예시 아래)의 JSON은 모두 파싱되고, 앱의 검사(validateChatAnswer)를 통과한다
+  const ex = p.slice(p.indexOf('# 예시')).split('\n').filter(l => l.startsWith('{ "answer"')).map(l => JSON.parse(l));
+  assert.equal(ex.length, 8);
+  for (const e of ex) assert.equal(A.validateChatAnswer(e, oreums).ok, true, JSON.stringify(e).slice(0, 80));
+  // 물음표가 있는 예시는 코스 조건 묻기 둘과 조건 바꾸기 묻기 하나뿐이고, 모두 보기를 괄호로 붙이며 질문은 2개 이하다
+  const asks = ex.filter(e => /[?？]/.test(e.answer));
+  assert.equal(asks.length, 3);
+  for (const e of asks) { assert.ok((e.answer.match(/[?？]/g) || []).length <= 2); assert.match(e.answer, /\([^)]*·[^)]*\)/); assert.equal(e.course, undefined); }
+  // 코스 예시: 카드는 1~3곳, answer는 80자 안, reason은 40자 안, 데이터에 없는 장소(식당·카페)를 말하지 않는다
+  const courses = ex.filter(e => e.course);
+  assert.equal(courses.length, 3);
+  for (const e of courses) {
+    assert.ok(e.answer.length <= 80, e.answer);
+    assert.ok(!/식당|맛집|카페|흑돼지/.test(JSON.stringify(e)));
+    for (const st of e.course.stops) assert.ok(st.reason.length <= 40, st.reason);
+  }
+  // 방문 순서가 규칙(같은 지역은 걷기 짧은 곳 먼저, 노을 있는 곳은 마지막)과 맞다
+  const names = e => e.course.stops.map(x => x.name);
+  assert.deepEqual(names(courses[0]), ['도두봉', '사라봉']);
+  assert.deepEqual(names(courses[2]), ['성산일출봉', '새별오름']);
+  for (const e of [courses[0], courses[2]]) assert.ok(oreums.find(o => o.name === names(e).at(-1)).summary.includes('노을'));
+  // 코스를 글 대신 카드에 담으라는 규칙과, id·name이 같은 오름이어야 한다는 규칙이 있다
+  for (const t of ['`course`', '배열 순서가 방문 순서', '`id`와 `name`은', '"conditions"', 'null']) assert.ok(p.includes(t), `고정 지시에 "${t}"`);
+});
+
+test('코스 카드 검사: 조건은 정해진 말만, 오름은 1~3곳이고 id·name이 데이터와 맞아야 한다', () => {
+  const stop = (id, reason = '바다를 봐요.') => ({ id, name: oreums.find(o => o.id === id).name, reason });
+  const ok = (course, answer = '조건이 모였어요!') => A.validateChatAnswer({ answer, course }, oreums);
+  const good = { conditions: { transport: '렌터카', time: '반나절', who: '연인' }, stops: [stop(11), stop(12)] };
+  const r = ok(good);
+  assert.equal(r.ok, true);
+  assert.deepEqual(r.course.stops.map(x => x.name), ['도두봉', '사라봉']);
+  assert.equal(A.conditionLine(r.course.conditions), '렌터카 · 반나절 · 연인');
+  assert.equal(A.conditionLine({ transport: '버스', time: null, who: '가족' }), '버스 · 시간 상관없음 · 가족');
+  // 모르는 조건은 null이거나 빠져 있어도 된다
+  assert.equal(ok({ stops: [stop(11)] }).ok, true);
+  assert.equal(ok({ stops: [stop(11)] }).course.conditions.who, null);
+  // 어긋나는 경우
+  assert.match(ok({ ...good, conditions: { transport: '비행기' } }).error, /transport/);
+  assert.match(ok({ ...good, conditions: { who: '회사 동료' } }).error, /who/);
+  assert.match(ok({ ...good, stops: [] }).error, /1~3곳/);
+  assert.match(ok({ ...good, stops: [stop(11), stop(12), stop(1), stop(2)] }).error, /1~3곳/);
+  assert.match(ok({ ...good, stops: [{ id: 999, name: '없는오름', reason: 'x' }] }).error, /목록에 없어요/);
+  assert.match(ok({ ...good, stops: [{ id: 11, name: '사라봉', reason: 'x' }] }).error, /name이/);
+  assert.match(ok({ ...good, stops: [stop(11), stop(11)] }).error, /두 번/);
+  assert.match(ok({ ...good, stops: [stop(11, '')] }).error, /reason/);
+  assert.match(ok({ ...good, stops: [stop(11, '두 줄\n입니다')] }).error, /한 줄/);
+  assert.match(ok({ ...good, stops: [stop(11, '가'.repeat(41))] }).error, /40자/);
+  assert.match(ok('문자열').error, /course/);
+  // course 없이 보내는 일반 답은 그대로 통과한다
+  assert.deepEqual(A.validateChatAnswer({ answer: '저장된 정보에는 없어요.' }, oreums), { ok: true, answer: '저장된 정보에는 없어요.' });
+  // 지난 말로 보낼 때 카드가 글로 풀려 나간다
+  assert.equal(A.chatHistoryText({ role: 'bot', text: '안녕' }), '안녕');
+  assert.equal(A.chatHistoryText({ role: 'bot', text: '짰어요.', course: r.course }), '짰어요. [보여 준 코스: 렌터카 · 반나절 · 연인 / 도두봉 → 사라봉]');
+});
+
+test('askHelper: 코스 카드가 있는 답은 course까지 돌려주고, 카드가 데이터와 안 맞으면 형식 오류다', async () => {
+  const config = { provider: 'proxy', chatEndpoint: 'http://localhost:8787/api/chat' };
+  const reply = body => async () => ({ ok: true, text: async () => JSON.stringify(body) });
+  const good = { answer: '짰어요.', course: { conditions: { transport: '택시', time: '2시간', who: '혼자' }, stops: [{ id: 11, name: '도두봉', reason: '바다를 봐요.' }] } };
+  const r = await A.askHelper({ config, message: '코스 짜 줘', oreums, fetchImpl: reply(good) });
+  assert.equal(r.ok, true); assert.equal(r.course.stops[0].id, 11); assert.equal(r.course.conditions.transport, '택시');
+  const bad = await A.askHelper({ config, message: '코스 짜 줘', oreums, fetchImpl: reply({ ...good, course: { ...good.course, stops: [{ id: 11, name: '사라봉', reason: 'x' }] } }) });
+  assert.deepEqual(bad, { ok: false, reason: 'format' });
+  const plain = await A.askHelper({ config, message: '질문', oreums, fetchImpl: reply({ answer: '저장된 정보에는 없어요.' }) });
+  assert.deepEqual(plain, { ok: true, answer: '저장된 정보에는 없어요.' });
 });

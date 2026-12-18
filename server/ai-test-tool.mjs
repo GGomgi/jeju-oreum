@@ -30,7 +30,7 @@ if (cmd === 'wait') {
     const inbox = JSON.parse(await fs.readFile(path.join(dir, 'inbox', `${arg}.json`), 'utf8'));
     const answer = parseAnswer(await fs.readFile(path.join(dir, 'outbox', `${arg}.json`), 'utf8'));
     if (inbox.kind === 'chat') {   // 오름 도우미: 형식 + 물음표는 '코스 조건 묻기'(보기를 괄호로 붙인 질문 최대 2개)만 허용
-      const checked = validateChatAnswer(answer);
+      const checked = validateChatAnswer(answer, oreums);
       const qs = checked.ok ? (checked.answer.match(/[?？]/g) || []).length : 0;
       const optionsInParens = /\([^)]*(렌터카|택시|버스|2시간|반나절|하루 종일|혼자|연인|가족|친구)[^)]*\)/.test(checked.answer || '');
       console.log(!checked.ok ? `ERROR: ${checked.error}`

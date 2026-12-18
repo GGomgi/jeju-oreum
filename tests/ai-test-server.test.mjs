@@ -125,6 +125,8 @@ test('에이전트 도구: check는 도우미 답의 형식을 검사하고, 물
   assert.match(await check('{"answer":"어떤 오름이 궁금하세요?"}'), /^ERROR: 되묻는 건 코스 조건/);
   assert.equal(await check('{"answer":"코스를 짤게요. 무엇을 타고 다니세요(렌터카·택시·버스)? 시간은 얼마나 있나요(2시간·반나절·하루 종일)?"}'), 'OK');
   assert.match(await check('{"answer":"이동수단은(버스)? 시간은(2시간)? 누구와(혼자)?"}'), /^ERROR: 되묻는 건 한 번에 두 개/);
+  assert.equal(await check('{"answer":"짰어요.","course":{"conditions":{"transport":"렌터카","time":null,"who":"연인"},"stops":[{"id":11,"name":"도두봉","reason":"바다를 봐요."}]}}'), 'OK');
+  assert.match(await check('{"answer":"짰어요.","course":{"stops":[{"id":11,"name":"사라봉","reason":"바다를 봐요."}]}}'), /^ERROR: id 11는/);
   assert.match(await check('{"answer":""}'), /^ERROR/);
   assert.match(await check('JSON 아님'), /^ERROR/);
   await fs.rm(dir, { recursive: true, force: true });
