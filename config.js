@@ -24,7 +24,7 @@ export const AI_CONFIG = {
   // 둘 다 비워 두면 로그인은 안 쓰고 '로그인 없이 쓰기'만 돼요.
   // ⚠️ 여기에는 '공개용 키'(anon 또는 publishable)만 넣습니다. secret·service_role 키와 DB 비밀번호는 절대 넣지 마세요.
   //    (비밀 키가 들어 있으면 앱이 로그인을 쓰지 않습니다)
-  supabaseUrl: '',   // 예: https://abcdxyz.supabase.co
-  supabaseKey: '',   // 예: sb_publishable_...  (또는 eyJ... 로 시작하는 anon 키)
+  supabaseUrl: 'https://dsgleuhmodfmfctvnybk.supabase.co',
+  supabaseKey: 'sb_publishable_ORZWUwk4XrahRWJgULDnfA_ZfcOz40J',   // 공개용 키 (접근 규칙 RLS가 있어야 안전합니다)
   authTimeoutMs: 10000,
 };
