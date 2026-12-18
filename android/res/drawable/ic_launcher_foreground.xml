@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 귤이(index.html의 #gyul, 64x64)를 아이콘 안전 영역(가운데 66dp)에 맞춰 옮긴 것 -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group
+        android:translateX="24.24"
+        android:translateY="24.24"
+        android:scaleX="0.93"
+        android:scaleY="0.93">
+        <!-- 몸통 -->
+        <path
+            android:fillColor="#E8711C"
+            android:pathData="M8,36 a24,24 0 1,0 48,0 a24,24 0 1,0 -48,0 Z" />
+        <!-- 윗면 하이라이트 -->
+        <path
+            android:fillColor="#F59A55"
+            android:fillAlpha="0.7"
+            android:pathData="M18,28 a6,6 0 1,0 12,0 a6,6 0 1,0 -12,0 Z" />
+        <!-- 잎 -->
+        <path
+            android:fillColor="#0F7C86"
+            android:pathData="M32,12 C36,4 46,4 50,8 C44,12 38,14 32,12 Z" />
+        <!-- 꼭지 -->
+        <path
+            android:strokeColor="#5A3A1A"
+            android:strokeWidth="2.5"
+            android:strokeLineCap="round"
+            android:pathData="M32,13 V18" />
+        <!-- 눈 -->
+        <path
+            android:fillColor="#1F2328"
+            android:pathData="M22.4,38 a2.6,2.6 0 1,0 5.2,0 a2.6,2.6 0 1,0 -5.2,0 Z" />
+        <path
+            android:fillColor="#1F2328"
+            android:pathData="M36.4,38 a2.6,2.6 0 1,0 5.2,0 a2.6,2.6 0 1,0 -5.2,0 Z" />
+        <!-- 웃는 입 -->
+        <path
+            android:strokeColor="#1F2328"
+            android:strokeWidth="2.4"
+            android:strokeLineCap="round"
+            android:pathData="M27,45 Q32,49 37,45" />
+        <!-- 볼 -->
+        <path
+            android:fillColor="#F7A98B"
+            android:fillAlpha="0.8"
+            android:pathData="M17,44 a3,3 0 1,0 6,0 a3,3 0 1,0 -6,0 Z" />
+        <path
+            android:fillColor="#F7A98B"
+            android:fillAlpha="0.8"
+            android:pathData="M41,44 a3,3 0 1,0 6,0 a3,3 0 1,0 -6,0 Z" />
+    </group>
+</vector>

@@ -30,3 +30,12 @@ Thumbs.db
 
 # ── 가입자·기록이 든 시험 서버 데이터 (비밀번호 해시, 기록): GitHub에 올리지 않는다 ──
 .data/
+
+# ── 안드로이드 앱: 서명 키와 비밀번호, 만들어진 설치 파일은 GitHub에 올리지 않는다 ──
+*.jks
+*.keystore
+keystore.properties
+android/build/
+*.apk
+*.aab
+*.idsig

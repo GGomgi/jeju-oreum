@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 사이트(index.html)와 같은 색: 미색 바탕, 바다 청록, 먹색 글자 -->
+<resources>
+    <color name="cream">#F7F5F0</color>
+    <color name="ink">#1F2328</color>
+    <color name="ink2">#5B6470</color>
+    <color name="sea">#0F7C86</color>
+    <color name="ic_launcher_background">#E2F2F3</color>
+</resources>
