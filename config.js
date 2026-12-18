@@ -19,4 +19,9 @@ export const AI_CONFIG = {
   // 고정 지시는 prompts/helper-prompt.md, 오름 정보(oreums.json)는 서버가 가진 것으로 답합니다.
   chatEndpoint: '',
   chatTimeoutMs: 30000,
+
+  // 가입·로그인·기록 서버 주소(같은 사이트면 '/api'). 비워 두면 로그인은 안 쓰고 '로그인 없이 쓰기'만 돼요.
+  // 가입자와 기록은 서버의 JSON 파일에 저장하고, 비밀번호는 해시로만 저장합니다. (브라우저에는 저장하지 않아요)
+  authEndpoint: '',
+  authTimeoutMs: 10000,
 };

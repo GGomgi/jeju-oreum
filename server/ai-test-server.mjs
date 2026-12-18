@@ -9,11 +9,14 @@
 //      → 답 파일은 하위 에이전트(AI 역할)가 쓴다. API 키는 쓰지 않는다.
 //   4) POST /api/chat ('오름 도우미' 챗봇): 질문만 받아서, 서버에 저장된 oreums.json과 prompts/helper-prompt.md를 붙여 inbox에 쌓는다
 //      → 앱은 오름 정보를 보내지 않는다. 답은 같은 방식으로 하위 에이전트가 쓴다.
+//   5) 가입·로그인·기록 (server/auth.mjs): POST /api/signup /api/login /api/logout, GET /api/me, GET·POST /api/records
+//      → 가입자(비밀번호는 해시만)와 기록은 .data/ 폴더의 JSON 파일에 저장한다. .data/는 GitHub에 올라가지 않고, 이 서버도 밖으로 내보내지 않는다.
 import http from 'node:http';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import crypto from 'node:crypto';
 import { fileURLToPath } from 'node:url';
+import { createAuth, handleAuth } from './auth.mjs';
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 export const ROOT = path.resolve(HERE, '..');
@@ -28,6 +31,7 @@ export const AI_CONFIG = {
   systemPromptPath: 'prompts/system-prompt.md',
   chatEndpoint: 'http://localhost:${port}/api/chat',
   chatTimeoutMs: 120000,
+  authEndpoint: '/api',
 };
 `;
 
@@ -37,15 +41,18 @@ export function isBlocked(rel) {
   return parts.some(p => p.startsWith('.')) || ['server', 'node_modules'].includes(parts[0]) || /secret|credential|\.(env|key|pem)$/i.test(rel);
 }
 
-export async function startServer({ port = PORT, root = ROOT, dir = path.join(root, '.ai-test'), waitMs = 110000, pollMs = 250, log = () => {} } = {}) {
+export async function startServer({ port = PORT, root = ROOT, dir = path.join(root, '.ai-test'), dataDir = path.join(root, '.data'), authOptions = {}, waitMs = 110000, pollMs = 250, log = () => {} } = {}) {
   const inbox = path.join(dir, 'inbox'), outbox = path.join(dir, 'outbox');
   await fs.rm(dir, { recursive: true, force: true });
   await fs.mkdir(inbox, { recursive: true }); await fs.mkdir(outbox, { recursive: true });
   const send = (res, code, body, type = 'application/json; charset=utf-8') => { res.writeHead(code, { 'Content-Type': type, 'Cache-Control': 'no-store' }); res.end(body); };
 
+  const auth = createAuth({ dir: dataDir, ...authOptions });
+
   const server = http.createServer(async (req, res) => {
     try {
       const url = new URL(req.url, 'http://localhost');
+      if (await handleAuth(auth, req, res, url)) return;
       if (req.method === 'POST' && url.pathname === '/api/recommend') return await recommend(req, res);
       if (req.method === 'POST' && url.pathname === '/api/chat') return await chat(req, res);
       if (req.method !== 'GET' && req.method !== 'HEAD') return send(res, 405, JSON.stringify({ error: 'GET/POST만 돼요' }));

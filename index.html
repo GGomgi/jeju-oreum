@@ -140,6 +140,22 @@
   .cchips { display: flex; flex-wrap: wrap; gap: 8px; }
   .cchips button { min-height: 44px; padding: 0 16px; border-radius: 999px; border: 2px solid var(--line); background: var(--white); font: inherit; font-size: 14.5px; font-weight: 700; cursor: pointer; color: var(--ink); }
   .bubble.thinking { color: var(--ink-2); }
+  /* 가입·로그인, 내 기록 */
+  .seg { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; background: var(--sea-soft); padding: 4px; border-radius: 16px; margin: 4px 0 0; }
+  .seg button { min-height: 44px; border: none; border-radius: 12px; background: transparent; font: inherit; font-weight: 700; color: var(--sea-ink); cursor: pointer; }
+  .seg button.on { background: var(--white); box-shadow: 0 1px 4px rgba(31, 35, 40, .15); }
+  .fld { margin: 14px 0 0; }
+  .fld label { display: block; font-weight: 700; font-size: 14.5px; margin: 0 0 6px; }
+  .fld input { width: 100%; min-height: 50px; font: inherit; font-size: 16px; padding: 10px 14px; border: 2px solid var(--line); border-radius: 14px; background: var(--white); color: var(--ink); }
+  .fld input:focus { outline: 3px solid var(--sea-soft); border-color: var(--sea); }
+  .fld .hint { font-size: 13px; color: var(--ink-2); margin: 4px 2px 0; }
+  .autherr { min-height: 24px; margin: 10px 2px 4px; color: var(--warn); font-weight: 700; font-size: 14px; }
+  .acct { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+  .acct b { display: block; overflow-wrap: anywhere; }
+  .reclist { list-style: none; margin: 0; padding: 0; }
+  .rec { display: flex; gap: 12px; align-items: flex-start; margin-top: 8px; }
+  .rec .ic { font-size: 22px; line-height: 1.3; }
+  .rec b { display: block; overflow-wrap: anywhere; }
   .bubble.thinking::after { content: ""; display: inline-block; width: 12px; height: 12px; margin-left: 8px; vertical-align: -2px; border: 2px solid var(--line); border-top-color: var(--sea); border-radius: 50%; animation: spin .8s linear infinite; }
   @media (prefers-reduced-motion: reduce) { .bubble.thinking::after { animation: none; } }
   .chat-form { flex: none; display: flex; gap: 8px; padding: 10px 12px 12px; background: var(--cream); border-top: 1px solid var(--line); }
@@ -298,6 +314,7 @@
 <script type="module">
 import * as L from './js/logic.js';
 import * as AI from './js/ai.js';
+import * as AUTH from './js/auth.js';
 import { AI_CONFIG } from './config.js';
 
 // ───────── 상태 ─────────
@@ -325,6 +342,13 @@ const state = {
   selected: null,         // 지도에서 누른 오름 id
   listView: false,   // 원래 일정을 오후로 옮겼나
   fixed: null,            // 오늘 일정으로 정한 코스
+  user: null,             // 로그인한 아이디 (로그인 없이 쓰면 null). 비밀번호는 어디에도 두지 않는다
+  authMode: 'login',      // 'login' | 'signup'
+  authError: '',
+  authBusy: false,
+  authDraftId: '',        // 가입·로그인 화면에서 쓰던 아이디 (다시 그려도 남게)
+  records: null,          // 내 기록 (서버에서 불러온 것) — null이면 아직 안 불러옴
+  recordsBusy: false,
 };
 const ORIGINAL = { id: 2, time: '10:00' };   // 원래 일정: 새별오름 10시 (스토리의 '해안 산책' 대신 데이터에 있는 오름)
 
@@ -356,6 +380,33 @@ const planB = () => {
     ? L.dayPlans(state.indoor, state.oreums, { ...opt, amStart: '10:00', pmStart: state.weather.until })
     : L.planBCourses(state.oreums, { ...opt, start: planStart() });
 };
+// ───────── 가입·로그인·기록 (서버가 맡는다. 브라우저에는 아무것도 저장하지 않는다) ─────────
+const authOn = () => AUTH.isAuthConnected(AI_CONFIG);
+async function refreshMe() {                       // 새로 열었을 때 이미 로그인된 상태인지 서버에 물어본다
+  if (!authOn()) return;
+  const r = await AUTH.me(AI_CONFIG), id = r.ok ? (r.data?.id ?? null) : null;
+  if (id !== state.user) { state.user = id; state.records = null; if (['hello', 'me'].includes(state.screen)) render(); }
+}
+async function loadRecords() {
+  state.recordsBusy = true;
+  const r = await AUTH.listRecords(AI_CONFIG);
+  state.recordsBusy = false;
+  if (r.ok) state.records = r.data?.records ?? [];
+  else if (r.status === 401) { state.user = null; state.records = null; toast('로그인이 풀렸어요. 다시 로그인해 주세요.'); }
+  else state.records = [];
+  if (state.screen === 'me') render();
+}
+// 로그인한 사람만 기록을 남긴다. 로그인 없이 쓰면 서버로 아무것도 보내지 않는다.
+function recordIfUser(kind, data) {
+  if (!state.user) return;
+  AUTH.saveRecord(AI_CONFIG, kind, data).then(r => {
+    if (r.ok) state.records = null;
+    else if (r.status === 401) { state.user = null; state.records = null; toast('로그인이 풀려서 기록은 남지 않았어요.'); }
+  });
+}
+const courseRecord = c => ({ names: c.stops.map(x => x.name), start: c.start, end: c.end, transport: c.transport });
+const prefsSummary = () => L.PREF_QUESTIONS.map(q => q.options.find(o => o.value === state.prefs[q.key])?.label).filter(Boolean).join(' · ');
+
 const icon = x => x.kind === 'indoor' ? '🏛️' : '⛰️';
 const routeHtml = c => `<div class="route"><span>🏠 ${c.start}</span>${c.stops.map(x => `${c.gap && x.arrive >= c.pmStart && x === c.stops.find(y => y.kind === 'oreum') ? `<i>☔→⛅ ${c.pmStart}</i>` : ''}<i>${x.move}분</i><span>${icon(x)} ${esc(x.name)} ${x.arrive}</span>`).join('')}</div>`;
 const tagsHtml = c => L.courseTags(c, allPlaces(), MONTH).map(t => `<span class="tag ${t.k}">${esc(t.t)}</span>`).join('');
@@ -403,7 +454,12 @@ function stepDots(n) { return `<div class="steps">${[0, 1, 2].map(i => `<i class
 
 const VIEWS = {
   hello: {
-    html: () => `
+    html: () => {
+      const on = authOn();
+      const note = !on ? '로그인은 시험 서버에서만 쓸 수 있어요. 지금은 로그인 없이 써 주세요.'
+        : state.user ? `${esc(state.user)}님으로 로그인 중이에요.`
+        : '로그인하면 정한 코스와 취향이 기록으로 남아요. 로그인 없이 쓰면 기록은 남기지 않아요.';
+      return `
       <div class="hello">
         ${gyul(96)}
         <h1>반가워요, <span>제주</span>예요</h1>
@@ -414,11 +470,63 @@ const VIEWS = {
         ${L.LANGS.map(l => `<button class="choice ${state.trip.lang === l.code && l.ready ? 'on' : ''}" data-lang="${l.code}" ${l.ready ? '' : 'disabled'}>${l.label}${l.ready ? '' : '<small>곧 지원</small>'}</button>`).join('')}
       </div>
       <div style="margin-top:28px">
-        <button class="btn main" data-act="start">구글로 시작하기</button>
-        <button class="btn line" data-act="start">애플로 시작하기</button>
-        <button class="btn ghost" data-act="start">이메일로 시작하기</button>
-        <p class="small" style="text-align:center;margin:6px 0 0">전화번호 인증은 필요 없어요.</p>
-      </div>`,
+        <button class="btn main" data-act="auth-open" ${on ? '' : 'disabled'}>로그인하고 쓰기</button>
+        <button class="btn line" data-act="guest-start">로그인 없이 쓰기</button>
+        <p class="small" style="text-align:center;margin:8px 0 0">${note}</p>
+        ${on ? '<p class="small" style="text-align:center;margin:4px 0 0">아이디와 비밀번호만 있으면 돼요. 전화번호·이메일은 필요 없어요.</p>' : ''}
+      </div>`;
+    },
+  },
+
+  auth: {
+    html: () => {
+      const signup = state.authMode === 'signup';
+      return `
+      <div class="top"><button class="back" data-act="auth-back" aria-label="뒤로">‹</button><h1>${signup ? '가입하기' : '로그인'}</h1></div>
+      ${say(signup ? '아이디와 비밀번호만 있으면 돼요.' : '다시 만나서 반가워요.')}
+      <div class="seg" role="group" aria-label="로그인 또는 가입">
+        <button type="button" class="${signup ? '' : 'on'}" data-act="auth-mode" data-m="login" aria-pressed="${!signup}">로그인</button>
+        <button type="button" class="${signup ? 'on' : ''}" data-act="auth-mode" data-m="signup" aria-pressed="${signup}">가입하기</button>
+      </div>
+      <form id="auth-form" novalidate>
+        <div class="fld"><label for="auth-id">아이디</label>
+          <input id="auth-id" type="text" name="username" autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="20" value="${esc(state.authDraftId)}" ${signup ? 'aria-describedby="auth-id-hint"' : ''}>
+          ${signup ? '<div class="hint" id="auth-id-hint">영어 소문자·숫자·_ 로 4~20자</div>' : ''}</div>
+        <div class="fld"><label for="auth-pw">비밀번호</label>
+          <input id="auth-pw" type="password" name="password" autocomplete="${signup ? 'new-password' : 'current-password'}" maxlength="64">
+          ${signup ? '<div class="hint">8자 이상. 서버에는 해시(되돌릴 수 없는 암호)로만 저장해요.</div>' : ''}</div>
+        ${signup ? `<div class="fld"><label for="auth-pw2">비밀번호 확인</label>
+          <input id="auth-pw2" type="password" name="password2" autocomplete="new-password" maxlength="64">
+          <div class="hint">잊어버리면 되찾을 수 없어요. 다시 가입해야 해요.</div></div>` : ''}
+        <p class="autherr" id="auth-err" role="alert">${esc(state.authError)}</p>
+        <button type="submit" class="btn main" id="auth-submit">${signup ? '가입하고 시작하기' : '로그인하고 시작하기'}</button>
+      </form>
+      <button class="btn ghost" data-act="guest-start">로그인 없이 쓰기</button>`;
+    },
+    after: () => { document.getElementById(state.authDraftId ? 'auth-pw' : 'auth-id')?.focus(); },
+  },
+
+  me: {
+    html: () => {
+      const when = at => { const d = new Date(at); return `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`; };
+      const row = r => r.kind === 'fixed'
+        ? `<li class="card rec"><span class="ic">📌</span><div><b>${esc((r.data?.names || []).join(' → '))}</b><span class="small">${when(r.at)} · ${esc(r.data?.start)}~${esc(r.data?.end)} · ${esc(r.data?.transport)}</span></div></li>`
+        : `<li class="card rec"><span class="ic">🧭</span><div><b>${esc(r.data?.summary)}</b><span class="small">${when(r.at)} · 고른 취향</span></div></li>`;
+      const records = state.records === null ? '<p class="small">불러오는 중…</p>'
+        : state.records.length ? `<ul class="reclist">${state.records.map(row).join('')}</ul>`
+        : '<p class="small">아직 기록이 없어요. 코스를 정하거나 취향을 고르면 여기에 남아요.</p>';
+      return `
+      <div class="top"><h1>내 여행</h1></div>
+      ${state.user ? `
+        <section class="card acct"><div><b>${esc(state.user)}</b><span class="small">님으로 로그인 중이에요.</span></div><button class="mini" data-act="logout">로그아웃</button></section>
+        <div class="sec">내 기록</div>
+        ${records}
+        <p class="small" style="margin-top:12px">정한 코스와 고른 취향만 기록으로 남아요. 이름·전화번호·이메일은 받지 않아요.</p>`
+      : `
+        ${say('로그인 없이 쓰는 중이에요. 기록은 남기지 않아요.')}
+        ${authOn() ? '<button class="btn main" data-act="auth-open">로그인하고 쓰기</button>' : '<div class="card small">로그인은 시험 서버에서만 쓸 수 있어요.</div>'}`}`;
+    },
+    after: () => { if (state.user && state.records === null && !state.recordsBusy) loadRecords(); },
   },
 
   trip: {
@@ -790,6 +898,27 @@ async function sendChat(raw) {
 document.getElementById('chat-fab').addEventListener('click', () => setChatOpen(true));
 document.getElementById('chat-close').addEventListener('click', () => setChatOpen(false));
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && state.chatOpen) setChatOpen(false); });
+// 가입·로그인 제출: 틀린 곳은 화면을 다시 그리지 않고 안내만 바꿔서, 쓰던 아이디가 그대로 남는다
+function authMsg(text, focusId) { state.authError = text; const el = document.getElementById('auth-err'); if (el) el.textContent = text; if (focusId) document.getElementById(focusId)?.focus(); }
+document.addEventListener('submit', async e => {
+  if (e.target.id !== 'auth-form') return;
+  e.preventDefault();
+  if (state.authBusy) return;
+  const signup = state.authMode === 'signup', f = e.target, pwEl = f.querySelector('#auth-pw'), btn = f.querySelector('#auth-submit');
+  const i = AUTH.validateId(f.querySelector('#auth-id').value);
+  if (!i.ok) return authMsg(i.error, 'auth-id');
+  const pw = pwEl.value;
+  const p = signup ? AUTH.validatePassword(pw, i.id) : { ok: pw.length > 0, error: '비밀번호를 입력해 주세요.' };
+  if (!p.ok) return authMsg(p.error, 'auth-pw');
+  if (signup && pw !== f.querySelector('#auth-pw2').value) return authMsg('비밀번호가 서로 달라요.', 'auth-pw2');
+  state.authBusy = true; btn.disabled = true; btn.textContent = '잠시만요…'; authMsg('');
+  const r = await (signup ? AUTH.signup : AUTH.login)(AI_CONFIG, i.id, pw);
+  state.authBusy = false;
+  f.querySelectorAll('input[type="password"]').forEach(x => { x.value = ''; });   // 비밀번호는 화면에도 남기지 않는다
+  if (!r.ok) { btn.disabled = false; btn.textContent = signup ? '가입하고 시작하기' : '로그인하고 시작하기'; return authMsg(AUTH.authFailText(r) + (r.retryAfter ? ` (${r.retryAfter}초 뒤에 다시)` : ''), 'auth-pw'); }
+  Object.assign(state, { user: r.data?.id ?? i.id, records: null, authError: '', authDraftId: '' });
+  go('trip', { errors: [] }); toast(signup ? '가입했어요. 환영해요!' : '다시 만나서 반가워요.');
+});
 document.addEventListener('submit', e => {
   if (e.target.id !== 'chat-form') return;
   e.preventDefault();
@@ -797,7 +926,7 @@ document.addEventListener('submit', e => {
   if (!input.value.trim()) return;
   const text = input.value; input.value = ''; sendChat(text);
 });
-document.addEventListener('input', e => { if (e.target.id === 'share-name') state.shareName = e.target.value; });   // 다시 그리지 않아서 글자 칸이 그대로 남는다
+document.addEventListener('input', e => { if (e.target.id === 'share-name') state.shareName = e.target.value; else if (e.target.id === 'auth-id') state.authDraftId = e.target.value; });   // 다시 그리지 않아서 글자 칸이 그대로 남는다
 document.addEventListener('click', e => {
   const pin = e.target.closest('[data-pin]');
   if (pin) { state.selected = Number(pin.dataset.pin); if (state.listView) state.listView = false; render(); return; }
@@ -819,7 +948,16 @@ document.addEventListener('keydown', e => {
 });
 
 const ACTS = {
-  'start': () => go('trip', { errors: [] }),
+  // 로그인 없이 쓰기: 지금처럼 쓰고 기록은 남기지 않는다 (이미 로그인돼 있었다면 로그아웃한다)
+  'guest-start': async () => { if (state.user) { await AUTH.logout(AI_CONFIG); state.user = null; state.records = null; } go('trip', { errors: [] }); },
+  'auth-open': () => (state.user ? go('trip', { errors: [] }) : go('auth', { authMode: 'login', authError: '' })),
+  'auth-back': () => go('hello'),
+  'auth-mode': d => go('auth', { authMode: d.m === 'signup' ? 'signup' : 'login', authError: '' }),
+  'logout': async () => {
+    await AUTH.logout(AI_CONFIG);
+    Object.assign(state, { user: null, records: null, fixed: null, course: null, chat: null, chatOpen: false, prefs: {}, prefStep: 0, ai: null, authDraftId: '' });
+    go('hello'); toast('로그아웃했어요.');
+  },
   'trip-next': () => {
     state.trip.start = document.getElementById('start').value;
     state.trip.end = document.getElementById('end').value;
@@ -837,7 +975,7 @@ const ACTS = {
     state.prefs[q.key] = opt.value;
     if (state.prefStep < L.PREF_QUESTIONS.length - 1) go('prefs', { prefStep: state.prefStep + 1 }); else render();
   },
-  'pref-go': () => { if (L.prefsDone(state.prefs)) go('prefsResult', { ai: null, recoPage: 0, showNear: false }); },
+  'pref-go': () => { if (L.prefsDone(state.prefs)) { recordIfUser('prefs', { summary: prefsSummary() }); go('prefsResult', { ai: null, recoPage: 0, showNear: false }); } },
   // 다시 추천 받기: AI가 연결돼 있으면 AI에게 다시 묻고, 아니면 규칙 추천의 다음 3곳(4~6위 → 7~9위 → 처음)
   'pref-again': () => {
     if (AI.isAiConnected(AI_CONFIG)) return ACTS['ai-ask']();
@@ -870,7 +1008,7 @@ const ACTS = {
   'pick': d => { const id = Number(d.id); const had = state.picks.includes(id); state.picks = L.togglePick(state.picks, id); render(); toast(had ? '코스에서 뺐어요.' : '코스에 담았어요.'); },
   'toggle-list': () => { state.listView = !state.listView; render(); },
   'remove-stop': d => { state.course = L.removeStop(state.course, Number(d.id), allPlaces()); render(); toast('뺐어요. 시간표를 다시 짰어요.'); },
-  'fix': () => { state.fixed = state.course; render(); $screen.scrollTop = 0; },
+  'fix': () => { state.fixed = state.course; recordIfUser('fixed', courseRecord(state.fixed)); render(); $screen.scrollTop = 0; },
   'unfix': () => { state.fixed = null; go('planb'); },
   // 오름 도우미가 짠 코스 카드
   'chat-fix': d => {
@@ -879,6 +1017,7 @@ const ACTS = {
     const course = L.buildCourse(stops, { start: planStart(), transport: m.course.conditions.transport || state.trip.transport || '렌터카' });
     c.msgs.forEach(x => { x.fixed = null; }); m.fixed = course;          // 정한 코스는 한 번에 하나
     state.course = course; state.fixed = course; state.courseFrom = 'today';
+    recordIfUser('fixed', courseRecord(course));
     go('today'); setChatOpen(false); toast('정했어요! 오늘 탭 맨 위에 둘게요.');
   },
   'chat-change': d => { const m = chatState().msgs[Number(d.i)]; if (m?.course) { m.changing = !m.changing; paintChat(); } },
@@ -908,6 +1047,7 @@ function renderDemo() {
 
 render();
 loadOreums();
+refreshMe();
 </script>
 </body>
 </html>
