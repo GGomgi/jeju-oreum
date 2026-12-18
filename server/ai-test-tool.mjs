@@ -1,6 +1,6 @@
 // 하위 에이전트(AI 역할)가 쓰는 도구
 //   node server/ai-test-tool.mjs wait        답할 요청이 올 때까지 최대 45초 기다린다
-//   node server/ai-test-tool.mjs check <id>  .ai-test/outbox/<id>.json 이 약속한 형식인지 검사한다
+//   node server/ai-test-tool.mjs check <id>  .ai-test/outbox/<id>.json 이 약속한 형식인지 검사한다 (추천 답·오름 도우미 답 모두)
 //   node server/ai-test-tool.mjs stop        STOP 파일을 만들어 에이전트를 멈춘다
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -24,11 +24,18 @@ if (cmd === 'wait') {
   }
   console.log('NONE');
 } else if (cmd === 'check') {
-  const { parseAnswer, validateAnswer } = await import(pathToFileURL(path.join(ROOT, 'js', 'ai.js')).href);
+  const { parseAnswer, validateAnswer, validateChatAnswer } = await import(pathToFileURL(path.join(ROOT, 'js', 'ai.js')).href);
   const oreums = JSON.parse(await fs.readFile(path.join(ROOT, 'oreums.json'), 'utf8'));
   try {
-    const checked = validateAnswer(parseAnswer(await fs.readFile(path.join(dir, 'outbox', `${arg}.json`), 'utf8')), oreums);
-    console.log(checked.ok ? 'OK' : `ERROR: ${checked.error}`);
+    const inbox = JSON.parse(await fs.readFile(path.join(dir, 'inbox', `${arg}.json`), 'utf8'));
+    const answer = parseAnswer(await fs.readFile(path.join(dir, 'outbox', `${arg}.json`), 'utf8'));
+    if (inbox.kind === 'chat') {   // 오름 도우미: 형식 + '되묻지 않기'(물음표 없음)
+      const checked = validateChatAnswer(answer);
+      console.log(!checked.ok ? `ERROR: ${checked.error}` : /[?？]/.test(checked.answer) ? 'ERROR: 되묻지 않아요 (물음표를 빼 주세요)' : 'OK');
+    } else {
+      const checked = validateAnswer(answer, oreums);
+      console.log(checked.ok ? 'OK' : `ERROR: ${checked.error}`);
+    }
   } catch (e) { console.log(`ERROR: ${e.message}`); }
 } else if (cmd === 'stop') {
   await fs.mkdir(dir, { recursive: true }); await fs.writeFile(path.join(dir, 'STOP'), 'stop');

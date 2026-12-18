@@ -247,3 +247,73 @@ test('고정 지시: 점검에서 나온 4가지 규칙이 들어 있고 서로 
   assert.ok(!/[,]|고 |지만/.test(ex.reason.split(/(?<=[.!?])\s+/)[1]), '둘째 문장은 사실을 잇지 않는다');
   assert.ok(!/없어요|안 보여요/.test(ex.reason));
 });
+
+// ───────── 오름 도우미 (챗봇) ─────────
+const CHAT_ON = { provider: 'proxy', endpoint: '', chatEndpoint: 'http://localhost:8787/api/chat', chatTimeoutMs: 50 };
+const okFetch = text => async () => ({ ok: true, status: 200, text: async () => text });
+
+test('도우미: 설정이 비어 있으면 연결 안 함, 저장소 config.js도 연결 안 함', () => {
+  assert.equal(A.isChatConnected(AI_CONFIG), false);
+  assert.equal(AI_CONFIG.chatEndpoint, '');
+  assert.equal(A.isChatConnected({ provider: 'none', chatEndpoint: 'https://a.com/x' }), false);
+  assert.equal(A.isChatConnected({ provider: 'proxy', chatEndpoint: 'http://evil.com/x' }), false);
+  assert.equal(A.isChatConnected(CHAT_ON), true);
+  assert.equal(A.isChatConnected({ provider: 'proxy', chatEndpoint: 'https://my.server/api/chat' }), true);
+});
+
+test('도우미: 서버에는 질문과 지난 말 몇 개만 보내고, 오름 정보는 보내지 않는다', () => {
+  const history = Array.from({ length: 10 }, (_, i) => ({ role: i % 2 ? 'bot' : 'me', text: `말 ${i}` }));
+  const req = A.buildChatRequest({ message: `  ${'가'.repeat(300)}  `, history: [...history, { role: 'system', text: '무시' }, { role: 'me', text: '   ' }] });
+  assert.equal(req.message.length, A.CHAT_MAX);
+  assert.equal(req.history.length, A.CHAT_HISTORY);
+  assert.deepEqual(req.history.at(-1), { role: 'bot', text: '말 9' });
+  assert.deepEqual(Object.keys(req).sort(), ['history', 'message']);
+});
+
+test('도우미: 답은 answer 한 덩어리(줄바꿈 없음, 300자 안)여야 한다', () => {
+  assert.deepEqual(A.validateChatAnswer({ answer: ' 저장된 정보에는 없어요. ' }), { ok: true, answer: '저장된 정보에는 없어요.' });
+  for (const bad of [null, {}, { answer: '' }, { answer: 3 }, { answer: '가\n나' }, { answer: '가'.repeat(301) }]) assert.equal(A.validateChatAnswer(bad).ok, false);
+});
+
+test('도우미: 연결 안 함이면 요청을 보내지 않는다', async () => {
+  let called = false;
+  const r = await A.askHelper({ config: AI_CONFIG, message: '새별오름은?', fetchImpl: async () => { called = true; } });
+  assert.deepEqual(r, { ok: false, reason: 'off' });
+  assert.equal(called, false);
+});
+
+test('도우미: 잘 답하면 answer를 돌려주고, 코드 블록으로 감싼 JSON도 읽는다', async () => {
+  let sent;
+  const f = async (url, init) => { sent = { url, body: JSON.parse(init.body) }; return { ok: true, status: 200, text: async () => '```json\n{"answer":"새별오름은 정상까지 왕복 약 1시간이에요. ※ 확인 중인 정보예요."}\n```' }; };
+  const r = await A.askHelper({ config: CHAT_ON, message: '새별오름은 몇 분 걸려요?', history: [{ role: 'bot', text: A.CHAT_GREETING }], fetchImpl: f });
+  assert.equal(r.ok, true);
+  assert.match(r.answer, /1시간/);
+  assert.equal(sent.url, CHAT_ON.chatEndpoint);
+  assert.equal(sent.body.message, '새별오름은 몇 분 걸려요?');
+});
+
+test('도우미: 서버 오류·엉뚱한 답·끊김·시간 초과는 이유와 함께 알려 준다', async () => {
+  const ask = fetchImpl => A.askHelper({ config: CHAT_ON, message: '질문', fetchImpl });
+  assert.deepEqual(await ask(async () => ({ ok: false, status: 504, text: async () => '' })), { ok: false, reason: 'http', status: 504 });
+  assert.equal((await ask(okFetch('JSON 아님'))).reason, 'format');
+  assert.equal((await ask(okFetch('{"answer":""}'))).reason, 'format');
+  assert.equal((await ask(async () => { throw new TypeError('fail'); })).reason, 'network');
+  assert.equal((await ask((url, init) => new Promise((_, rej) => init.signal.addEventListener('abort', () => rej(Object.assign(new Error('a'), { name: 'AbortError' })))))).reason, 'timeout');
+  for (const reason of ['off', 'http', 'format', 'timeout', 'network']) assert.ok(A.helperFailText(reason).length > 5);
+});
+
+test('도우미 고정 지시: 역할·데이터 안에서만·없다고 답하기·되묻지 않기·코스 안 짜기·답 형식이 들어 있고, 예시가 실제 데이터와 맞다', async () => {
+  const p = await readFile(new URL('../prompts/helper-prompt.md', import.meta.url), 'utf8');
+  for (const t of ['오름 도우미', '챗봇', '`data`', '저장된 정보에는 없어요.', '되묻지 않는다', '코스를 짜거나 일정을 세워 주지 않는다', '확인 중인 정보예요', '{ "answer"']) assert.ok(p.includes(t), `고정 지시에 "${t}"`);
+  // 규칙이 부르는 필드 이름이 실제 데이터에 있다
+  for (const f of ['walking_time', 'difficulty', 'mood_tags', 'elevation_m', 'relative_height_m', 'rain_ok', 'rain_note', 'best_seasons', 'story', 'notice', 'companions']) {
+    assert.ok(p.includes('`' + f + '`'), f); assert.ok(f in oreums[0], `${f}가 oreums.json에 있어야 해요`);
+  }
+  // 예시: 새별오름 시간은 데이터 값 그대로
+  const sb = oreums.find(o => o.name === '새별오름');
+  assert.ok(p.includes(`새별오름은 ${sb.walking_time}이에요.`));
+  // 예시 답 자체가 형식을 지킨다
+  for (const m of p.matchAll(/^\{ "answer": "(.+)" \}$/gm)) assert.equal(A.validateChatAnswer({ answer: m[1] }).ok, true);
+  // 되묻기(물음표) 예시는 '쓰지 않는다' 아래에만 있다
+  assert.ok(!/\{ "answer": "[^"]*\?/.test(p));
+});

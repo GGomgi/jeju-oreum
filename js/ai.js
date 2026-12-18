@@ -109,3 +109,57 @@ export async function getRecommendations({ config, prefs, oreums, transport, wea
     clearTimeout(timer);
   }
 }
+
+// ───────── 오름 도우미 (챗봇) ─────────
+// 질문 하나와 지난 말 몇 개만 서버에 보낸다. 오름 정보(oreums.json)는 서버가 가진 것으로 답하므로 앱이 보내지 않는다.
+export const CHAT_MAX = 200;          // 질문 최대 글자 수
+export const CHAT_HISTORY = 6;        // 함께 보내는 지난 말 개수
+export const CHAT_ANSWER_MAX = 300;   // 답 최대 글자 수
+export const CHAT_GREETING = '안녕하세요, 오름 도우미예요. 궁금한 오름을 물어보세요.';
+
+export function isChatConnected(config = {}) {
+  return config.provider === 'proxy' && /^(https:\/\/|http:\/\/localhost)/.test(config.chatEndpoint || '');
+}
+
+export function buildChatRequest({ message, history = [] }) {
+  return {
+    message: String(message ?? '').trim().slice(0, CHAT_MAX),
+    history: history.filter(m => (m.role === 'me' || m.role === 'bot') && typeof m.text === 'string' && m.text.trim())
+      .slice(-CHAT_HISTORY).map(m => ({ role: m.role, text: m.text.trim().slice(0, CHAT_ANSWER_MAX) })),
+  };
+}
+
+export function validateChatAnswer(answer) {
+  const a = answer?.answer;
+  if (typeof a !== 'string' || !a.trim()) return { ok: false, error: 'answer가 비어 있어요' };
+  if (a.includes('\n')) return { ok: false, error: 'answer는 줄바꿈 없이 한 덩어리여야 해요' };
+  if (a.trim().length > CHAT_ANSWER_MAX) return { ok: false, error: `answer는 ${CHAT_ANSWER_MAX}자 안이어야 해요` };
+  return { ok: true, answer: a.trim() };
+}
+
+const HELPER_FAIL = {
+  off: '지금은 오름 도우미가 연결되어 있지 않아요.',
+  timeout: '답이 늦어요. 조금 뒤에 다시 물어봐 주세요.',
+  format: '답을 읽지 못했어요. 다시 물어봐 주세요.',
+  http: '지금은 답을 가져오지 못했어요. 조금 뒤에 다시 물어봐 주세요.',
+  network: '지금은 답을 가져오지 못했어요. 조금 뒤에 다시 물어봐 주세요.',
+};
+export const helperFailText = reason => HELPER_FAIL[reason] || HELPER_FAIL.network;
+
+// 성공하면 { ok: true, answer }, 아니면 { ok: false, reason }  (reason: off | http | format | timeout | network)
+export async function askHelper({ config, message, history = [], fetchImpl = globalThis.fetch }) {
+  if (!isChatConnected(config)) return { ok: false, reason: 'off' };
+  const req = buildChatRequest({ message, history });
+  if (!req.message) return { ok: false, reason: 'format' };
+  const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), config.chatTimeoutMs ?? 30000);
+  try {
+    const res = await fetchImpl(config.chatEndpoint, { method: 'POST', headers: { 'Content-Type': 'application/json' }, signal: ctl.signal, body: JSON.stringify(req) });
+    if (!res.ok) return { ok: false, reason: 'http', status: res.status };
+    let checked; try { checked = validateChatAnswer(parseAnswer(await res.text())); } catch { return { ok: false, reason: 'format' }; }
+    return checked.ok ? { ok: true, answer: checked.answer } : { ok: false, reason: 'format' };
+  } catch (e) {
+    return { ok: false, reason: e?.name === 'AbortError' ? 'timeout' : 'network' };
+  } finally {
+    clearTimeout(timer);
+  }
+}

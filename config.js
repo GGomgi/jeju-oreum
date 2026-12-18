@@ -14,4 +14,9 @@ export const AI_CONFIG = {
 
   // AI에게 매번 똑같이 보낼 고정 지시가 들어 있는 파일
   systemPromptPath: 'prompts/system-prompt.md',
+
+  // '오름 도우미' 대화창(챗봇)이 질문을 보낼 서버 주소. provider가 'proxy'일 때만 쓰고, 비워 두면 연결 안 함.
+  // 고정 지시는 prompts/helper-prompt.md, 오름 정보(oreums.json)는 서버가 가진 것으로 답합니다.
+  chatEndpoint: '',
+  chatTimeoutMs: 30000,
 };

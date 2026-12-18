@@ -7,6 +7,8 @@
 //      (저장소의 config.js는 건드리지 않는다. GitHub Pages에서는 여전히 '연결 안 함')
 //   3) POST /api/recommend 요청을 .ai-test/inbox/ 에 파일로 쌓고, .ai-test/outbox/ 에 답 파일이 생기면 돌려준다
 //      → 답 파일은 하위 에이전트(AI 역할)가 쓴다. API 키는 쓰지 않는다.
+//   4) POST /api/chat ('오름 도우미' 챗봇): 질문만 받아서, 서버에 저장된 oreums.json과 prompts/helper-prompt.md를 붙여 inbox에 쌓는다
+//      → 앱은 오름 정보를 보내지 않는다. 답은 같은 방식으로 하위 에이전트가 쓴다.
 import http from 'node:http';
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -24,6 +26,8 @@ export const AI_CONFIG = {
   endpoint: 'http://localhost:${port}/api/recommend',
   timeoutMs: 120000,
   systemPromptPath: 'prompts/system-prompt.md',
+  chatEndpoint: 'http://localhost:${port}/api/chat',
+  chatTimeoutMs: 120000,
 };
 `;
 
@@ -43,6 +47,7 @@ export async function startServer({ port = PORT, root = ROOT, dir = path.join(ro
     try {
       const url = new URL(req.url, 'http://localhost');
       if (req.method === 'POST' && url.pathname === '/api/recommend') return await recommend(req, res);
+      if (req.method === 'POST' && url.pathname === '/api/chat') return await chat(req, res);
       if (req.method !== 'GET' && req.method !== 'HEAD') return send(res, 405, JSON.stringify({ error: 'GET/POST만 돼요' }));
       let rel = decodeURIComponent(url.pathname);
       if (rel === '/') rel = '/index.html';
@@ -63,6 +68,10 @@ export async function startServer({ port = PORT, root = ROOT, dir = path.join(ro
     const id = crypto.randomUUID().slice(0, 8);
     await fs.writeFile(path.join(inbox, `${id}.json`), JSON.stringify({ id, request: body }, null, 2));
     log(`요청 ${id} 받음 (${body.user.prefs.who}·${body.user.prefs.walk}·${body.user.prefs.time}·${body.user.prefs.scene}) — 답을 기다려요`);
+    return await waitForAnswer(res, id);
+  }
+
+  async function waitForAnswer(res, id) {
     let gone = false; res.on('close', () => { gone = true; });
     const deadline = Date.now() + waitMs;
     while (!gone && Date.now() < deadline) {
@@ -71,6 +80,23 @@ export async function startServer({ port = PORT, root = ROOT, dir = path.join(ro
       await new Promise(r => setTimeout(r, pollMs));
     }
     if (!gone) { log(`요청 ${id} 시간 초과`); send(res, 504, JSON.stringify({ error: '답이 오지 않았어요' })); }
+  }
+
+  // 오름 도우미: 질문(message)과 지난 말(history)만 받는다. 오름 정보와 고정 지시는 서버에 저장된 파일에서 읽어 붙인다.
+  async function chat(req, res) {
+    let size = 0; const chunks = [];
+    for await (const c of req) { size += c.length; if (size > 100_000) return send(res, 413, JSON.stringify({ error: '요청이 너무 커요' })); chunks.push(c); }
+    let body; try { body = JSON.parse(Buffer.concat(chunks).toString('utf8')); } catch { return send(res, 400, JSON.stringify({ error: 'JSON이 아니에요' })); }
+    const message = typeof body?.message === 'string' ? body.message.trim() : '';
+    const history = body?.history ?? [];
+    const okHistory = Array.isArray(history) && history.length <= 20 && history.every(m => (m?.role === 'me' || m?.role === 'bot') && typeof m.text === 'string' && m.text.length <= 1000);
+    if (!message || message.length > 500 || !okHistory) return send(res, 400, JSON.stringify({ error: 'message(500자 안)와 history(말 20개 안)가 필요해요' }));
+    const data = JSON.parse(await fs.readFile(path.join(root, 'oreums.json'), 'utf8'));
+    const system = await fs.readFile(path.join(root, 'prompts', 'helper-prompt.md'), 'utf8');
+    const id = crypto.randomUUID().slice(0, 8);
+    await fs.writeFile(path.join(inbox, `${id}.json`), JSON.stringify({ id, kind: 'chat', request: { message, history: history.slice(-6) }, system, data }, null, 2));
+    log(`질문 ${id} 받음 ("${message.slice(0, 20)}") — 답을 기다려요`);
+    return await waitForAnswer(res, id);
   }
 
   await new Promise((ok, fail) => { server.once('error', fail); server.listen(port, '127.0.0.1', ok); });   // 내 컴퓨터에서만 열린다
