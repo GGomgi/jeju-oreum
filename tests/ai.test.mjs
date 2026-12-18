@@ -302,9 +302,10 @@ test('도우미: 서버 오류·엉뚱한 답·끊김·시간 초과는 이유�
   for (const reason of ['off', 'http', 'format', 'timeout', 'network']) assert.ok(A.helperFailText(reason).length > 5);
 });
 
-test('도우미 고정 지시: 역할·데이터 안에서만·없다고 답하기·되묻지 않기·코스 안 짜기·답 형식이 들어 있고, 예시가 실제 데이터와 맞다', async () => {
+test('도우미 고정 지시(에이전트형): 조건 묻기·코스 짜기·없을 때 대안·확인 필요 금지·답 형식이 들어 있고, 예시가 실제 데이터와 맞다', async () => {
   const p = await readFile(new URL('../prompts/helper-prompt.md', import.meta.url), 'utf8');
-  for (const t of ['오름 도우미', '챗봇', '`data`', '저장된 정보에는 없어요.', '되묻지 않는다', '코스를 짜거나 일정을 세워 주지 않는다', '확인 중인 정보예요', '{ "answer"']) assert.ok(p.includes(t), `고정 지시에 "${t}"`);
+  for (const t of ['오름 도우미', '에이전트', '`data`', '저장된 정보에는 없어요.', '이동수단', '가능한 시간', '함께 가는 사람', '한 번에 최대 두 개만', '이미 말한 조건은 다시 묻지 않는다',
+    '조건에 딱 맞는 오름은 저장된 정보에 없어요.', '`check_needed`', '`companions`', '`rain_ok`', '방문 순서', '확인 중인 정보예요', '귤이', '{ "answer"']) assert.ok(p.includes(t), `고정 지시에 "${t}"`);
   // 규칙이 부르는 필드 이름이 실제 데이터에 있다
   for (const f of ['walking_time', 'difficulty', 'mood_tags', 'elevation_m', 'relative_height_m', 'rain_ok', 'rain_note', 'best_seasons', 'story', 'notice', 'companions']) {
     assert.ok(p.includes('`' + f + '`'), f); assert.ok(f in oreums[0], `${f}가 oreums.json에 있어야 해요`);
@@ -314,6 +315,14 @@ test('도우미 고정 지시: 역할·데이터 안에서만·없다고 답하�
   assert.ok(p.includes(`새별오름은 ${sb.walking_time}이에요.`));
   // 예시 답 자체가 형식을 지킨다
   for (const m of p.matchAll(/^\{ "answer": "(.+)" \}$/gm)) assert.equal(A.validateChatAnswer({ answer: m[1] }).ok, true);
-  // 되묻기(물음표) 예시는 '쓰지 않는다' 아래에만 있다
-  assert.ok(!/\{ "answer": "[^"]*\?/.test(p));
+  // 물음표가 있는 예시는 코스 조건 묻기 둘뿐이고, 둘 다 보기를 괄호로 붙이며 질문은 2개 이하다
+  const asks = [...p.matchAll(/^\{ "answer": "([^"]*[?？][^"]*)" \}$/gm)].map(m => m[1]);
+  assert.equal(asks.length, 2);
+  for (const a of asks) { assert.ok((a.match(/[?？]/g) || []).length <= 2); assert.match(a, /\([^)]*·[^)]*\)/); }
+  // 코스 예시는 300자 안이고, 데이터에 없는 장소(식당·카페)를 말하지 않는다
+  for (const m of p.matchAll(/^\{ "answer": "(.+)" \}$/gm)) { assert.ok(m[1].length <= 300); assert.ok(!/식당|맛집|카페|흑돼지/.test(m[1])); }
+  // 코스 예시의 오름은 실제 이름이고, 방문 순서가 규칙(노을 있는 곳은 마지막)과 맞다
+  const order = n => p.indexOf(`② ${n}`);
+  assert.ok(p.includes('① 도두봉') && order('사라봉') > 0 && oreums.find(o => o.name === '사라봉').summary.includes('노을'));
+  assert.ok(p.includes('① 성산일출봉') && order('새별오름') > 0 && oreums.find(o => o.name === '새별오름').summary.includes('노을'));
 });

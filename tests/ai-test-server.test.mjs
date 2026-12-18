@@ -115,14 +115,16 @@ test('시험 서버: /config.js가 도우미 주소도 알려 준다', () => wit
   assert.match(t, new RegExp(`chatEndpoint: 'http://localhost:${s.address().port}/api/chat'`));
 }));
 
-test('에이전트 도구: check는 도우미 답의 형식과 되묻기(물음표)를 검사한다', async () => {
+test('에이전트 도구: check는 도우미 답의 형식을 검사하고, 물음표는 코스 조건 묻기(보기 괄호·최대 2개)만 허용한다', async () => {
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'aichat-'));
   const env = { ...process.env, AI_TEST_DIR: dir }, tool = path.join(ROOT, 'server', 'ai-test-tool.mjs');
   await fs.mkdir(path.join(dir, 'inbox')); await fs.mkdir(path.join(dir, 'outbox'));
   await fs.writeFile(path.join(dir, 'inbox', 'c1.json'), JSON.stringify({ id: 'c1', kind: 'chat', request: { message: '질문', history: [] } }));
   const check = async text => { await fs.writeFile(path.join(dir, 'outbox', 'c1.json'), text); return (await run('node', [tool, 'check', 'c1'], { env })).stdout.trim(); };
   assert.equal(await check('{"answer":"저장된 정보에는 없어요."}'), 'OK');
-  assert.match(await check('{"answer":"어떤 오름이 궁금하세요?"}'), /^ERROR: 되묻지/);
+  assert.match(await check('{"answer":"어떤 오름이 궁금하세요?"}'), /^ERROR: 되묻는 건 코스 조건/);
+  assert.equal(await check('{"answer":"코스를 짤게요. 무엇을 타고 다니세요(렌터카·택시·버스)? 시간은 얼마나 있나요(2시간·반나절·하루 종일)?"}'), 'OK');
+  assert.match(await check('{"answer":"이동수단은(버스)? 시간은(2시간)? 누구와(혼자)?"}'), /^ERROR: 되묻는 건 한 번에 두 개/);
   assert.match(await check('{"answer":""}'), /^ERROR/);
   assert.match(await check('JSON 아님'), /^ERROR/);
   await fs.rm(dir, { recursive: true, force: true });

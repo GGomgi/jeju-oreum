@@ -29,9 +29,14 @@ if (cmd === 'wait') {
   try {
     const inbox = JSON.parse(await fs.readFile(path.join(dir, 'inbox', `${arg}.json`), 'utf8'));
     const answer = parseAnswer(await fs.readFile(path.join(dir, 'outbox', `${arg}.json`), 'utf8'));
-    if (inbox.kind === 'chat') {   // 오름 도우미: 형식 + '되묻지 않기'(물음표 없음)
+    if (inbox.kind === 'chat') {   // 오름 도우미: 형식 + 물음표는 '코스 조건 묻기'(보기를 괄호로 붙인 질문 최대 2개)만 허용
       const checked = validateChatAnswer(answer);
-      console.log(!checked.ok ? `ERROR: ${checked.error}` : /[?？]/.test(checked.answer) ? 'ERROR: 되묻지 않아요 (물음표를 빼 주세요)' : 'OK');
+      const qs = checked.ok ? (checked.answer.match(/[?？]/g) || []).length : 0;
+      const optionsInParens = /\([^)]*(렌터카|택시|버스|2시간|반나절|하루 종일|혼자|연인|가족|친구)[^)]*\)/.test(checked.answer || '');
+      console.log(!checked.ok ? `ERROR: ${checked.error}`
+        : qs > 2 ? 'ERROR: 되묻는 건 한 번에 두 개까지만 해 주세요'
+        : qs > 0 && !optionsInParens ? 'ERROR: 되묻는 건 코스 조건(이동수단·시간·함께 가는 사람)만, 보기를 괄호로 붙여서 해 주세요'
+        : 'OK');
     } else {
       const checked = validateAnswer(answer, oreums);
       console.log(checked.ok ? 'OK' : `ERROR: ${checked.error}`);
