@@ -1,7 +1,7 @@
 [
   {
     "id": 1,
-    "image": "images/seongsan-ilchulbong.png",
+    "image": "images/seongsan-ilchulbong.jpg",
     "name": "성산일출봉",
     "location": "제주 서귀포시 성산읍 성산리",
     "elevation_m": 180,
@@ -38,7 +38,7 @@
   },
   {
     "id": 2,
-    "image": "images/saebyeol-oreum.png",
+    "image": "images/saebyeol-oreum.jpg",
     "name": "새별오름",
     "location": "제주 제주시 애월읍 봉성리",
     "elevation_m": 519,
@@ -74,7 +74,7 @@
   },
   {
     "id": 3,
-    "image": "images/darangshi-oreum.png",
+    "image": "images/darangshi-oreum.jpg",
     "name": "다랑쉬오름",
     "location": "제주 제주시 구좌읍 세화리",
     "elevation_m": 382,
@@ -110,7 +110,7 @@
   },
   {
     "id": 4,
-    "image": "images/yongnuni-oreum.png",
+    "image": "images/yongnuni-oreum.jpg",
     "name": "용눈이오름",
     "location": "제주 제주시 구좌읍 종달리",
     "elevation_m": 248,
@@ -148,7 +148,7 @@
   },
   {
     "id": 5,
-    "image": "images/ttarabi-oreum.png",
+    "image": "images/ttarabi-oreum.jpg",
     "name": "따라비오름",
     "location": "제주 서귀포시 표선면 가시리",
     "elevation_m": 342,
@@ -184,7 +184,7 @@
   },
   {
     "id": 6,
-    "image": "images/abu-oreum.png",
+    "image": "images/abu-oreum.jpg",
     "name": "아부오름",
     "location": "제주 제주시 구좌읍 송당리",
     "elevation_m": 301,
@@ -221,7 +221,7 @@
   },
   {
     "id": 7,
-    "image": "images/geomun-oreum.png",
+    "image": "images/geomun-oreum.jpg",
     "name": "거문오름",
     "location": "제주시 조천읍 선흘리",
     "elevation_m": 456,
@@ -258,7 +258,7 @@
   },
   {
     "id": 8,
-    "image": "images/baegyak-oreum.png",
+    "image": "images/baegyak-oreum.jpg",
     "name": "백약이오름",
     "location": "서귀포시 표선면 성읍리",
     "elevation_m": 356,
@@ -293,7 +293,7 @@
   },
   {
     "id": 9,
-    "image": "images/nopeun-oreum.png",
+    "image": "images/nopeun-oreum.jpg",
     "name": "높은오름",
     "location": "제주시 구좌읍 송당리 (높은오름)",
     "elevation_m": 405,
@@ -327,7 +327,7 @@
   },
   {
     "id": 10,
-    "image": "images/geum-oreum.png",
+    "image": "images/geum-oreum.jpg",
     "name": "금오름",
     "location": "제주시 한림읍 금악리",
     "elevation_m": 427,
@@ -363,7 +363,7 @@
   },
   {
     "id": 11,
-    "image": "images/dudubong.png",
+    "image": "images/dudubong.jpg",
     "name": "도두봉",
     "location": "제주시 도두동",
     "elevation_m": 65,
@@ -400,7 +400,7 @@
   },
   {
     "id": 12,
-    "image": "images/sarabong.png",
+    "image": "images/sarabong.jpg",
     "name": "사라봉",
     "location": "제주시 건입동",
     "elevation_m": 148,
@@ -436,7 +436,7 @@
   },
   {
     "id": 13,
-    "image": "images/songaksan.png",
+    "image": "images/songaksan.jpg",
     "name": "송악산",
     "location": "서귀포시 대정읍 상모리",
     "elevation_m": 104,
@@ -474,7 +474,7 @@
   },
   {
     "id": 14,
-    "image": "images/gunsan-oreum.png",
+    "image": "images/gunsan-oreum.jpg",
     "name": "군산오름",
     "location": "서귀포시 안덕면 광평리",
     "elevation_m": 334,
@@ -508,7 +508,7 @@
   },
   {
     "id": 15,
-    "image": "images/jimibong.png",
+    "image": "images/jimibong.jpg",
     "name": "지미봉",
     "location": "제주시 구좌읍 종달리 (지미봉)",
     "elevation_m": 165,
@@ -543,7 +543,7 @@
   },
   {
     "id": 16,
-    "image": "images/dusanbong.png",
+    "image": "images/dusanbong.jpg",
     "name": "두산봉",
     "location": "서귀포시 성산읍 시흥리",
     "elevation_m": 127,
@@ -578,7 +578,7 @@
   },
   {
     "id": 17,
-    "image": "images/eoseungsaengak.png",
+    "image": "images/eoseungsaengak.jpg",
     "name": "어승생악",
     "location": "제주시 해안동",
     "elevation_m": 1169,
@@ -616,7 +616,7 @@
   },
   {
     "id": 18,
-    "image": "images/mulyeongari-oreum.png",
+    "image": "images/mulyeongari-oreum.jpg",
     "name": "물영아리오름",
     "location": "서귀포시 남원읍 수망리",
     "elevation_m": 508,
@@ -653,7 +653,7 @@
   },
   {
     "id": 19,
-    "image": "images/daerongsan.png",
+    "image": "images/daerongsan.jpg",
     "name": "대록산",
     "location": "서귀포시 표선면 가시리 (대록산)",
     "elevation_m": 474,
@@ -690,7 +690,7 @@
   },
   {
     "id": 20,
-    "image": "images/seoubong.png",
+    "image": "images/seoubong.jpg",
     "name": "서우봉",
     "location": "제주시 조천읍 함덕리",
     "elevation_m": 111,

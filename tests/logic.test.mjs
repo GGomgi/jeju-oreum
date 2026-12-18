@@ -409,7 +409,7 @@ test('오름 그림: image는 images/ 안의 실제 파일이고 이름 규칙(�
   assert.equal(withImg.length, 20);
   const seen = new Set();
   for (const o of withImg) {
-    assert.match(o.image, /^images\/[a-z-]+\.png$/, o.name);
+    assert.match(o.image, /^images\/[a-z-]+\.jpg$/, o.name);
     assert.ok(fs.existsSync(new URL('../' + o.image, import.meta.url)), `${o.name}: ${o.image} 파일이 없음`);
     assert.ok(!seen.has(o.image), `${o.image} 중복`); seen.add(o.image);
   }
